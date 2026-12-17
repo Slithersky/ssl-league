@@ -1,0 +1,10 @@
+{
+  "_comment": "ESPN teamId → the name used in the league history. Fill in by running: node scripts/fetch-espn.mjs --discover",
+  "byTeamId": {
+    "1": "TODO",
+    "2": "TODO"
+  },
+  "overrides": {
+    "2026": {}
+  }
+}

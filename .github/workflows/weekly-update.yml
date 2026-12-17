@@ -1,0 +1,36 @@
+name: Weekly ESPN update
+
+on:
+  schedule:
+    - cron: "0 14 * * 2"   # Tuesdays 8am Central (14:00 UTC) — after Monday Night Football
+  workflow_dispatch:        # adds a "Run workflow" button for manual runs
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pull scores from ESPN
+        run: node scripts/fetch-espn.mjs
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+      - name: Write weekly recap
+        run: node scripts/write-recap.mjs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # optional — without it, the built-in recap writer is used
+      - name: Build site
+        run: node scripts/build.mjs
+      - name: Commit changes
+        run: |
+          git config user.name "league-bot"
+          git config user.email "league-bot@users.noreply.github.com"
+          git add data docs
+          git diff --cached --quiet || git commit -m "Week update $(date +%F)"
+          git push

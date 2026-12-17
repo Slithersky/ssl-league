@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSL league history</title>
+<meta name="claude:search" content="A fantasy football league history site with weekly recaps, season standings, team profiles, head-to-head records, an all-time record book and prestige power rankings. Red championship banners across the top, sports-almanac styling with condensed headlines. Similar to a league almanac or a fantasy football stats hub.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#111214);--card:light-dark(#fff,#1b1c1f);--ink:light-dark(#141414,#ecebe8);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e4e2dd,#2c2d31);--red:#b3001b;--red2:light-dark(#b3001b,#ff4d5e);--gold:#f0b400;--pos:light-dark(#0f7a3a,#4fd08a);--neg:light-dark(#b3001b,#ff6b78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(34px,6vw,52px)}h3{font-size:22px}
+a{color:var(--red2);text-decoration:none}a:hover{text-decoration:underline}
+.muted{color:var(--mut)}.small{font-size:13px}.pos{color:var(--pos)}.neg{color:var(--neg)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff}
+.top{max-width:1240px;margin:auto;padding:22px 20px 0;display:flex;flex-wrap:wrap;align-items:end;gap:6px 18px}
+.top h1{font-size:clamp(40px,7vw,64px);margin:0;letter-spacing:.5px}.top h1 a{color:#fff;text-decoration:none}
+.top p{margin:0 0 10px;opacity:.85;font-size:14px}
+nav{max-width:1240px;margin:auto;padding:10px 12px 0;display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#fff;opacity:.8;padding:10px 12px 12px;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:4px solid transparent}
+nav a:hover{opacity:1;text-decoration:none}nav a.on{opacity:1;border-color:var(--gold)}
+</style>
+<header>
+  <div class="top"><h1><a href="#home">SSL</a></h1><p>League history since 2017 · <span id="updated"></span></p></div>
+  <nav><a href="#home">Home</a><a href="#recaps">Recaps</a><a href="#standings">Standings</a><a href="#team">Teams</a><a href="#h2h">Head-to-head</a><a href="#records">Record book</a><a href="#prestige">Prestige</a></nav>
+</header>
+<style>
+main{max-width:1240px;margin:auto;padding:24px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}tr.cut td{border-bottom:2px dashed var(--red2)}
+.controls,.team-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.team-head h1{margin:0 8px 0 0}
+select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.banners{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 18px;margin-bottom:8px}
+.banner{flex:none;width:118px;height:168px;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;padding-top:16px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);text-decoration:none!important}
+.banner .yr{font:800 34px/1 "Barlow Condensed",sans-serif;color:var(--gold)}.banner .champ{font:800 24px/1.1 "Barlow Condensed",sans-serif;margin-top:10px;text-align:center;padding:0 6px}.banner .lbl{font-size:12px;opacity:.8;margin-top:4px}
+.banner:hover{filter:brightness(1.12)}
+.recap-title{font-size:clamp(28px,4vw,40px)}.recap-title+.scores{margin-top:0}
+.scores{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px 14px;font-size:15px}
+.scores li{padding:6px 0;border-bottom:1px solid var(--line)}.tag{background:var(--gold);color:#141414;padding:1px 6px;border-radius:4px}.tag a{color:#141414}
+.streak{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}.streak.W b{color:var(--pos)}.streak.L b{color:var(--neg)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.figs div{background:var(--red);color:#fff;border-radius:10px;padding:16px 18px}.figs b{display:block;font:800 40px/1 "Barlow Condensed",sans-serif}.figs span{font-size:14px;opacity:.9}
+.fin{display:grid;grid-template-columns:44px minmax(0,1fr) 84px 54px;gap:10px;align-items:center;padding:4px 0;font-size:14px}.fin em{color:var(--mut);font-style:normal}
+.bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red2);border-radius:7px}.bar i.gold{background:var(--gold)}
+dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px}dt{color:var(--mut)}dd{margin:0}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:10px}.vs b{display:block;font:800 clamp(54px,10vw,88px)/1 "Barlow Condensed",sans-serif;color:var(--red2)}.vs .mid{font-size:15px}
+.games{list-style:none;padding:0;margin:0;max-height:520px;overflow:auto}.games li{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px}.games li.W b{color:var(--pos)}.games li.L b{color:var(--neg)}
+.rec{list-style:none;padding:0;margin:0}.rec li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rec i{font-style:normal;color:var(--mut)}.rec b{font-variant-numeric:tabular-nums}.rec small{grid-column:2/4;color:var(--mut);font-size:13px}.rec em{color:var(--mut);font-style:normal}
+.pr{display:grid;grid-template-columns:28px minmax(0,9em) minmax(0,1fr) 48px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pr>i{font:800 22px "Barlow Condensed",sans-serif;font-style:normal;color:var(--mut)}.pr small{grid-column:2/5;color:var(--mut);font-size:13px}.gold-t{color:var(--gold);font-style:normal}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.pr{grid-template-columns:24px minmax(0,1fr) 44px}.pr .bar{display:none}.pr small{grid-column:2/4}}
+</style>
+<main id="main"><p class="muted">Loading league history…</p></main>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<!--DATA-->
+<!--APP-->
+</body>
+</html>
