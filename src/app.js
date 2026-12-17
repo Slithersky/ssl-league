@@ -14,6 +14,31 @@ const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const ALL_TEAMS = S.teams(games).sort();
 const SEASONS = S.seasons(games);
 const LATEST = latestWeek(games);
+const CURRENT = SEASONS.at(-1); // highlighted in the record book until next season starts
+
+// Every all-time top-10 entry (regular season and playoffs) set in the current season.
+function currentAllTimers() {
+  const labels = {
+    mostPoints: "most points in a game", fewestPoints: "fewest points in a game", highestTotal: "highest combined score",
+    lowestTotal: "lowest combined score", biggestMargin: "biggest blowout", smallestMargin: "closest game",
+    fewestInWin: "fewest points in a win", mostInLoss: "most points in a loss",
+  };
+  const keyOf = { highestTotal: "total", lowestTotal: "total", biggestMargin: "margin", smallestMargin: "margin" };
+  const out = [];
+  for (const type of ["regular", "playoff"]) {
+    for (const [k, list] of Object.entries(S.recordBook(games, type, 10))) {
+      list.forEach((x, i) => {
+        if (x.season !== CURRENT) return;
+        const game = !x.team;
+        out.push({
+          rank: i + 1, type, list: labels[k], value: x[keyOf[k] ?? "pf"], week: x.week,
+          who: game ? `${x.winner} ${f2(x.wScore)} – ${f2(x.lScore)} ${x.loser}` : x.team, team: x.team ?? x.winner,
+        });
+      });
+    }
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.week - b.week);
+}
 const opts = (list, sel, fmt = (x) => x) => list.map((x) => `<option value="${esc(x)}"${x == sel ? " selected" : ""}>${esc(fmt(x))}</option>`).join("");
 
 function recapFor(season, week) {
@@ -42,7 +67,9 @@ const views = {
     }).reverse();
     const st = S.seasonStandings(games, LATEST.season);
     const streaks = S.currentStreaks(games.filter((g) => g.season === LATEST.season))
-      .filter((s) => s.len >= 2).sort((a, b) => b.len - a.len);
+      .filter((s) => s.len >= 2)
+      // longest win streak at the top, longest losing streak at the bottom
+      .sort((a, b) => (b.result === "W" ? b.len : -b.len) - (a.result === "W" ? a.len : -a.len));
     const r = recapFor(LATEST.season, LATEST.week);
     return `
     <section class="banners">${champs.map((c) => `
@@ -55,6 +82,11 @@ const views = {
           <table><thead><tr><th>#</th><th>Team</th><th>W-L</th><th>PF</th></tr></thead><tbody>
           ${st.map((s, i) => `<tr class="${i === 5 ? "cut" : ""}"><td>${i + 1}</td><td>${teamLink(s.team)}</td><td>${S.fmtRecord(s.reg)}</td><td>${f2(s.reg.pf)}</td></tr>`).join("")}
           </tbody></table><p class="muted small">Line marks the playoff cut (top 6).</p></div>
+        ${(() => {
+          const at = currentAllTimers();
+          return at.length ? `<div class="card"><h3>${CURRENT} all-timers</h3><ol class="rec at">${at.map((x) => `<li class="cur"><i>${x.rank}</i><span>${x.who.includes(" – ") ? esc(x.who) : teamLink(x.who)}</span><b>${f2(x.value)}</b><small>#${x.rank} all-time ${x.list}${x.type === "playoff" ? " (playoffs)" : ""} · Wk ${x.week}</small></li>`).join("")}</ol>
+            <p class="small"><a href="#records">Record book →</a></p></div>` : "";
+        })()}
         <div class="card"><h3>Hot &amp; cold</h3>
           ${streaks.map((s) => `<div class="streak ${s.result}"><span>${teamLink(s.team)}</span><b>${s.result}${s.len}</b></div>`).join("")}</div>
       </aside>
@@ -138,8 +170,9 @@ const views = {
     const pool = season === "all" ? games : games.filter((g) => g.season == season);
     const tm = team === "all" ? null : team;
     const b = S.recordBook(pool, type, 10, tm);
-    const ind = (list, k = "pf") => list.map((r, i) => `<li><i>${i + 1}</i><span>${teamLink(r.team)} <em>vs ${esc(r.opp)}</em></span><b>${f2(r[k])}</b><small>Wk ${r.week}, ${r.season}</small></li>`).join("");
-    const gm = (list, k) => list.map((g, i) => `<li><i>${i + 1}</i><span>${teamLink(g.winner)} ${f2(g.wScore)} – ${f2(g.lScore)} ${esc(g.loser)}</span><b>${f2(g[k])}</b><small>Wk ${g.week}, ${g.season}</small></li>`).join("");
+    const hl = (x) => (x.season === CURRENT ? ' class="cur"' : "");
+    const ind = (list, k = "pf") => list.map((r, i) => `<li${hl(r)}><i>${i + 1}</i><span>${teamLink(r.team)} <em>vs ${esc(r.opp)}</em></span><b>${f2(r[k])}</b><small>Wk ${r.week}, ${r.season}</small></li>`).join("");
+    const gm = (list, k) => list.map((g, i) => `<li${hl(g)}><i>${i + 1}</i><span>${teamLink(g.winner)} ${f2(g.wScore)} – ${f2(g.lScore)} ${esc(g.loser)}</span><b>${f2(g[k])}</b><small>Wk ${g.week}, ${g.season}</small></li>`).join("");
     const box = (t, inner) => `<div class="card"><h3>${t}</h3>${inner ? `<ol class="rec">${inner}</ol>` : `<p class="muted">No games yet.</p>`}</div>`;
     const label = [season === "all" ? "All-time" : season, tm, type === "regular" ? "regular season" : "playoffs"].filter(Boolean).join(" · ");
     return `<h1>Record book</h1>
@@ -148,7 +181,7 @@ const views = {
         <select id="ry" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="rtm" aria-label="Team">${opts(["all", ...ALL_TEAMS], team, (x) => (x === "all" ? "All teams" : x))}</select>
       </div>
-      <p class="muted">${esc(label)}</p>
+      <p class="muted">${esc(label)}${season == CURRENT ? "" : ` · <span class="cur-key">${CURRENT}</span> highlighted`}</p>
       <div class="grid">
         ${box("Most points in a game", ind(b.mostPoints))}${box("Fewest points in a game", ind(b.fewestPoints))}
         ${box("Highest combined score", gm(b.highestTotal, "total"))}${box("Lowest combined score", gm(b.lowestTotal, "total"))}

@@ -61,6 +61,7 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;
 .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:10px}.vs b{display:block;font:800 clamp(54px,10vw,88px)/1 "Barlow Condensed",sans-serif;color:var(--red2)}.vs .mid{font-size:15px}
 .games{list-style:none;padding:0;margin:0;max-height:520px;overflow:auto}.games li{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px}.games li.W b{color:var(--pos)}.games li.L b{color:var(--neg)}
 .rec{list-style:none;padding:0;margin:0}.rec li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rec li.cur{background:light-dark(#fff4cc,#3a2f08);margin:0 -10px;padding-inline:10px;border-radius:6px}.cur-key{background:light-dark(#fff4cc,#3a2f08);padding:1px 6px;border-radius:4px;color:var(--ink)}
 .rec i{font-style:normal;color:var(--mut)}.rec b{font-variant-numeric:tabular-nums}.rec small{grid-column:2/4;color:var(--mut);font-size:13px}.rec em{color:var(--mut);font-style:normal}
 .lk{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 52px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.lk small{grid-column:1/4;color:var(--mut);font-size:13px}.lk>b{text-align:right;font-variant-numeric:tabular-nums}
 .lk-head{font-size:13px;color:var(--mut);border-bottom:2px solid var(--line);padding:4px 0}.lk-head span:nth-child(2){text-align:center}.lk-head span:last-child{text-align:right}
@@ -592,6 +593,18 @@ function weekFacts(games, season, week) {
     list.forEach((x, i) => { if (isThisWeek(x)) recordsSet.push({ list: labels[k] + suffix, rank: i + 1, team: x.team ?? x.winner, value: x[valueKey] }); });
   }
 
+  // Personal bests: a team's highest (or lowest) score ever, and the league's season high.
+  const personal = [];
+  const allPrior = teamRows(prior).filter((r) => r.type !== "consolation");
+  const seasonPriorAll = allPrior.filter((r) => r.season === season);
+  const seasonHigh = Math.max(0, ...seasonPriorAll.map((r) => r.pf));
+  for (const r of rowsWk.filter((r) => r.type !== "consolation")) {
+    const mine = allPrior.filter((x) => x.team === r.team);
+    if (mine.length >= 10 && r.pf > Math.max(...mine.map((x) => x.pf))) personal.push({ team: r.team, kind: "career-high", value: r.pf, previous: Math.max(...mine.map((x) => x.pf)) });
+    else if (mine.length >= 10 && r.pf < Math.min(...mine.map((x) => x.pf))) personal.push({ team: r.team, kind: "career-low", value: r.pf, previous: Math.min(...mine.map((x) => x.pf)) });
+    else if (seasonPriorAll.length && r.pf > seasonHigh && r.pf === top.pf) personal.push({ team: r.team, kind: "season-high", value: r.pf, previous: seasonHigh });
+  }
+
   // Standings after this week
   const seasonRows = teamRows(after.filter((g) => g.season === season && g.type === "regular"));
   const standings = [...new Set(seasonRows.map((r) => r.team))]
@@ -634,6 +647,7 @@ function weekFacts(games, season, week) {
     lowScore: { team: bottom.team, score: bottom.pf },
     streaks: streakNews,
     recordsSet,
+    personalBests: personal,
     standings: wk[0].type === "regular" ? standings : null,
     regularSeasonWeeks: regWeeks || null,
     finalRegularWeek: wk[0].type === "regular" && week === regWeeks,
@@ -655,6 +669,7 @@ function rng(seedStr) {
 }
 
 const n2 = (x) => Number(x).toFixed(2);
+const aN = (str) => (/^(8|11|18)(\.|\d{0,1}\.|$)/.test(String(str)) || /^8/.test(String(str)) ? "an" : "a"); // "an 11.84", "an 8.20", "an 80.10"
 const ordinal = (n) => n + ({ 1: "st", 2: "nd", 3: "rd" }[n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th");
 const wins = (rec) => Number(String(rec).split("-")[0]);
 
@@ -663,17 +678,18 @@ function writeRecap(f) {
   const used = new Set();
   // pick one template from a list, never reusing a template within this recap
   const pick = (list) => {
-    const fresh = list.filter((t) => !used.has(t));
+    // templates are compared by their text, since the lists are rebuilt on every call
+    const fresh = list.filter((t) => !used.has(String(t)));
     const pool = fresh.length ? fresh : list;
     const t = pool[Math.floor(rand() * pool.length)];
-    used.add(t);
+    used.add(String(t));
     return t();
   };
   const chance = (p) => rand() < p;
   const mentioned = new Set(); // facts already used, so the notes section doesn't repeat them
 
   // ----- score each matchup's storyline -----
-  const recBy = (team) => f.recordsSet.filter((r) => r.team === team && r.rank <= 5);
+  const recBy = (team) => f.recordsSet.filter((r) => r.team === team && r.rank <= 10);
   const scored = f.matchups.map((m) => {
     let score = 0;
     const why = [];
@@ -715,6 +731,8 @@ function writeRecap(f) {
       return pick([
         () => `${W} took ${place} place by beating ${L}, ${ws}–${ls}.`,
         () => `In the ${place}-place game, ${W} beat ${L} ${ws}–${ls}.`,
+        () => `${L} settles for ${ordinal(m.placementGame + 1)} after losing to ${W}, ${ls}–${ws}.`,
+        () => `${W} finishes ${place}, ${ws}–${ls} over ${L}.`,
       ]);
     }
     if (m.type === "playoff") return pick([
@@ -741,11 +759,11 @@ function writeRecap(f) {
       () => `${W} held off ${L} ${ws}–${ls}. ${mg} points separated them.`,
       () => `${L} lost to ${W} by ${mg} (${ls}–${ws}), the kind of loss you replay all week.`,
       () => `One different lineup decision and this one flips. ${W} beat ${L} ${ws}–${ls}.`,
-      () => `${W} ${ws}, ${L} ${ls}. That's a ${mg}-point margin, about as close as it gets.`,
+      () => `${W} ${ws}, ${L} ${ls}. That's ${aN(mg)} ${mg}-point margin, about as close as it gets.`,
     ]);
     if (m.margin >= 35) return pick([
       () => `${W} beat ${L} by ${mg}, ${ws}–${ls}, and it was never close.`,
-      () => `${W} hung ${ws} on ${L}, who managed ${ls}. That's a ${mg}-point beating.`,
+      () => `${W} hung ${ws} on ${L}, who managed ${ls}. That's ${aN(mg)} ${mg}-point beating.`,
       () => `This one was over early. ${W} ${ws}, ${L} ${ls}.`,
       () => `${L} had no answer for ${W} and lost by ${mg}, ${ls}–${ws}.`,
       () => `${W} put ${L} away ${ws}–${ls}. Margin: ${mg}.`,
@@ -755,7 +773,7 @@ function writeRecap(f) {
       () => `${W} took care of business against ${L}, ${ws}–${ls}.`,
       () => `${W} beat ${L} ${ws}–${ls}.`,
       () => `${L} fell to ${W}, ${ls}–${ws}.`,
-      () => `${W} got past ${L} ${ws}–${ls}, a ${mg}-point win.`,
+      () => `${W} got past ${L} ${ws}–${ls}, ${aN(mg)} ${mg}-point win.`,
       () => `${W} over ${L}, ${ws}–${ls}.`,
       () => `${W} beat ${L} by ${mg}, ${ws}–${ls}.`,
     ]);
@@ -767,11 +785,33 @@ function writeRecap(f) {
       () => `New league record for ${r.list}: ${n2(r.value)}, courtesy of ${r.team}.`,
       () => `${r.team} set the all-time mark for ${r.list} at ${n2(r.value)}.`,
     ]);
-    if (inNotes) return `${r.team}'s ${n2(r.value)} also ranks ${ordinal(r.rank)} all-time for ${r.list}.`;
+    if (inNotes) return pick([
+      () => `${r.team}'s ${n2(r.value)} also ranks ${ordinal(r.rank)} all-time for ${r.list}.`,
+      () => `Add ${r.team}'s ${n2(r.value)} to the record book too: No. ${r.rank} for ${r.list}.`,
+      () => `${ordinal(r.rank).charAt(0).toUpperCase() + ordinal(r.rank).slice(1)} all-time for ${r.list}: ${r.team}, ${n2(r.value)}.`,
+      () => `${r.team} also cracked the all-time top 10 for ${r.list} (${n2(r.value)}, No. ${r.rank}).`,
+    ]);
     return pick([
       () => `${r.team}'s ${n2(r.value)} ranks ${ordinal(r.rank)} all-time for ${r.list}.`,
       () => `That ${n2(r.value)} goes in the record book at No. ${r.rank} for ${r.list}.`,
       () => `Only ${r.rank - 1 === 1 ? "one game has" : `${r.rank - 1} games have`} ever topped it for ${r.list} (${n2(r.value)}).`,
+    ]);
+  }
+
+  function personalLine(p) {
+    mentioned.add(`pb:${p.team}`);
+    if (p.kind === "career-high") return pick([
+      () => `That ${n2(p.value)} is the best score of ${p.team}'s SSL career, topping ${n2(p.previous)}.`,
+      () => `${p.team} has never scored more than this ${n2(p.value)} (previous best: ${n2(p.previous)}).`,
+      () => `Career high for ${p.team}: ${n2(p.value)}, up from ${n2(p.previous)}.`,
+    ]);
+    if (p.kind === "career-low") return pick([
+      () => `${p.team}'s ${n2(p.value)} is a new career low, under the old mark of ${n2(p.previous)}.`,
+      () => `${p.team} has never scored less than this ${n2(p.value)}.`,
+    ]);
+    return pick([
+      () => `${p.team}'s ${n2(p.value)} is the high score of the season so far.`,
+      () => `Nobody has scored more in a game this season than ${p.team}'s ${n2(p.value)}.`,
     ]);
   }
 
@@ -786,7 +826,9 @@ function writeRecap(f) {
       options.push(() => recordLine(r));
       mentioned.add(`rec:${r.team}:${r.list}`);
     }
-    if (m.earlierWinner === L) options.push(() => pick([
+    for (const p of (f.personalBests ?? []).filter((p) => (p.team === W || p.team === L) && !mentioned.has(`pb:${p.team}`)).slice(0, 1))
+      options.push(() => personalLine(p));
+    if (m.earlierWinner === L && !mentioned.has(`revenge:${W}`)) options.push(() => pick([
       () => `${W} lost the first meeting in Week ${m.earlierWeek}. Not this time.`,
       () => `That avenges a Week ${m.earlierWeek} loss to ${L}.`,
       () => `${L} won their Week ${m.earlierWeek} matchup, so ${W} evened the season series.`,
@@ -844,7 +886,7 @@ function writeRecap(f) {
   // ----- lead -----
   const hook = lead.why.includes("upset") && chance(0.6)
     ? pick([() => "Nobody saw this one coming.", () => "The standings said one thing. The scoreboard said another.", () => "Throw out the records."])
-    : lead.why.includes("revenge") && chance(0.5) ? pick([() => "Revenge week.", () => `${lead.m.winner} remembered Week ${lead.m.earlierWeek}.`])
+    : lead.why.includes("revenge") && chance(0.5) ? (mentioned.add(`revenge:${lead.m.winner}`), pick([() => `${lead.m.winner} remembered Week ${lead.m.earlierWeek}.`, () => `${lead.m.winner} had been waiting since Week ${lead.m.earlierWeek} for this one.`]))
     : "";
   para.push([hook, gameLine(lead.m), context(lead.m, 3)].filter(Boolean).join(" "));
 
@@ -873,8 +915,9 @@ function writeRecap(f) {
     () => `${s.team}'s ${s.length}-game ${s.kind} streak is over.`,
     () => `So ends ${s.team}'s run of ${s.length} straight ${s.kind === "winning" ? "wins" : "losses"}.`,
   ]));
-  for (const r of f.recordsSet.filter((r) => r.rank <= 5 && !mentioned.has(`rec:${r.team}:${r.list}`)).slice(0, 2))
+  for (const r of f.recordsSet.filter((r) => r.rank <= 10 && !mentioned.has(`rec:${r.team}:${r.list}`)).slice(0, 3))
     notes.push(recordLine(r, true));
+  for (const p of (f.personalBests ?? []).filter((p) => !mentioned.has(`pb:${p.team}`))) notes.push(personalLine(p));
   if (notes.length) para.push(notes.join(" "));
 
   // ----- closing: where things stand -----
@@ -941,6 +984,31 @@ const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const ALL_TEAMS = S.teams(games).sort();
 const SEASONS = S.seasons(games);
 const LATEST = latestWeek(games);
+const CURRENT = SEASONS.at(-1); // highlighted in the record book until next season starts
+
+// Every all-time top-10 entry (regular season and playoffs) set in the current season.
+function currentAllTimers() {
+  const labels = {
+    mostPoints: "most points in a game", fewestPoints: "fewest points in a game", highestTotal: "highest combined score",
+    lowestTotal: "lowest combined score", biggestMargin: "biggest blowout", smallestMargin: "closest game",
+    fewestInWin: "fewest points in a win", mostInLoss: "most points in a loss",
+  };
+  const keyOf = { highestTotal: "total", lowestTotal: "total", biggestMargin: "margin", smallestMargin: "margin" };
+  const out = [];
+  for (const type of ["regular", "playoff"]) {
+    for (const [k, list] of Object.entries(S.recordBook(games, type, 10))) {
+      list.forEach((x, i) => {
+        if (x.season !== CURRENT) return;
+        const game = !x.team;
+        out.push({
+          rank: i + 1, type, list: labels[k], value: x[keyOf[k] ?? "pf"], week: x.week,
+          who: game ? `${x.winner} ${f2(x.wScore)} – ${f2(x.lScore)} ${x.loser}` : x.team, team: x.team ?? x.winner,
+        });
+      });
+    }
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.week - b.week);
+}
 const opts = (list, sel, fmt = (x) => x) => list.map((x) => `<option value="${esc(x)}"${x == sel ? " selected" : ""}>${esc(fmt(x))}</option>`).join("");
 
 function recapFor(season, week) {
@@ -969,7 +1037,9 @@ const views = {
     }).reverse();
     const st = S.seasonStandings(games, LATEST.season);
     const streaks = S.currentStreaks(games.filter((g) => g.season === LATEST.season))
-      .filter((s) => s.len >= 2).sort((a, b) => b.len - a.len);
+      .filter((s) => s.len >= 2)
+      // longest win streak at the top, longest losing streak at the bottom
+      .sort((a, b) => (b.result === "W" ? b.len : -b.len) - (a.result === "W" ? a.len : -a.len));
     const r = recapFor(LATEST.season, LATEST.week);
     return `
     <section class="banners">${champs.map((c) => `
@@ -982,6 +1052,11 @@ const views = {
           <table><thead><tr><th>#</th><th>Team</th><th>W-L</th><th>PF</th></tr></thead><tbody>
           ${st.map((s, i) => `<tr class="${i === 5 ? "cut" : ""}"><td>${i + 1}</td><td>${teamLink(s.team)}</td><td>${S.fmtRecord(s.reg)}</td><td>${f2(s.reg.pf)}</td></tr>`).join("")}
           </tbody></table><p class="muted small">Line marks the playoff cut (top 6).</p></div>
+        ${(() => {
+          const at = currentAllTimers();
+          return at.length ? `<div class="card"><h3>${CURRENT} all-timers</h3><ol class="rec at">${at.map((x) => `<li class="cur"><i>${x.rank}</i><span>${x.who.includes(" – ") ? esc(x.who) : teamLink(x.who)}</span><b>${f2(x.value)}</b><small>#${x.rank} all-time ${x.list}${x.type === "playoff" ? " (playoffs)" : ""} · Wk ${x.week}</small></li>`).join("")}</ol>
+            <p class="small"><a href="#records">Record book →</a></p></div>` : "";
+        })()}
         <div class="card"><h3>Hot &amp; cold</h3>
           ${streaks.map((s) => `<div class="streak ${s.result}"><span>${teamLink(s.team)}</span><b>${s.result}${s.len}</b></div>`).join("")}</div>
       </aside>
@@ -1065,8 +1140,9 @@ const views = {
     const pool = season === "all" ? games : games.filter((g) => g.season == season);
     const tm = team === "all" ? null : team;
     const b = S.recordBook(pool, type, 10, tm);
-    const ind = (list, k = "pf") => list.map((r, i) => `<li><i>${i + 1}</i><span>${teamLink(r.team)} <em>vs ${esc(r.opp)}</em></span><b>${f2(r[k])}</b><small>Wk ${r.week}, ${r.season}</small></li>`).join("");
-    const gm = (list, k) => list.map((g, i) => `<li><i>${i + 1}</i><span>${teamLink(g.winner)} ${f2(g.wScore)} – ${f2(g.lScore)} ${esc(g.loser)}</span><b>${f2(g[k])}</b><small>Wk ${g.week}, ${g.season}</small></li>`).join("");
+    const hl = (x) => (x.season === CURRENT ? ' class="cur"' : "");
+    const ind = (list, k = "pf") => list.map((r, i) => `<li${hl(r)}><i>${i + 1}</i><span>${teamLink(r.team)} <em>vs ${esc(r.opp)}</em></span><b>${f2(r[k])}</b><small>Wk ${r.week}, ${r.season}</small></li>`).join("");
+    const gm = (list, k) => list.map((g, i) => `<li${hl(g)}><i>${i + 1}</i><span>${teamLink(g.winner)} ${f2(g.wScore)} – ${f2(g.lScore)} ${esc(g.loser)}</span><b>${f2(g[k])}</b><small>Wk ${g.week}, ${g.season}</small></li>`).join("");
     const box = (t, inner) => `<div class="card"><h3>${t}</h3>${inner ? `<ol class="rec">${inner}</ol>` : `<p class="muted">No games yet.</p>`}</div>`;
     const label = [season === "all" ? "All-time" : season, tm, type === "regular" ? "regular season" : "playoffs"].filter(Boolean).join(" · ");
     return `<h1>Record book</h1>
@@ -1075,7 +1151,7 @@ const views = {
         <select id="ry" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="rtm" aria-label="Team">${opts(["all", ...ALL_TEAMS], team, (x) => (x === "all" ? "All teams" : x))}</select>
       </div>
-      <p class="muted">${esc(label)}</p>
+      <p class="muted">${esc(label)}${season == CURRENT ? "" : ` · <span class="cur-key">${CURRENT}</span> highlighted`}</p>
       <div class="grid">
         ${box("Most points in a game", ind(b.mostPoints))}${box("Fewest points in a game", ind(b.fewestPoints))}
         ${box("Highest combined score", gm(b.highestTotal, "total"))}${box("Lowest combined score", gm(b.lowestTotal, "total"))}
