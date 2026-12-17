@@ -348,3 +348,62 @@ export function hallOfFame(games) {
     watch: all.filter((x) => !x.complete && x.ifChampion > cutoff).sort((a, b) => b.ifChampion - a.ifChampion),
   };
 }
+
+// Hall of Shame: the 5 worst single seasons ever, driven mostly by the regular season.
+//   finish: 15 for last place (the Sacko), 5 for the 9th-place game
+//   + 100 × (.500 − regular-season win%)
+//   + 200 × (1 − scoring index)
+export const HOS = { last: 15, secondLast: 5, winPct: 100, scoring: 200, size: 5, dishonorable: 3 };
+
+export function seasonShame(games) {
+  const out = [];
+  for (const y of seasons(games)) {
+    const rows = teamRows(games.filter((g) => g.season === y));
+    const reg = rows.filter((r) => r.type === "regular");
+    if (!reg.length) continue;
+    const leaguePPG = reg.reduce((s, r) => s + r.pf, 0) / reg.length;
+    const nTeams = new Set(reg.map((r) => r.team)).size;
+    const fin = finishes(games, y);
+    const complete = seasonComplete(games, y);
+    for (const team of new Set(reg.map((r) => r.team))) {
+      const mine = rows.filter((r) => r.team === team);
+      const rec = record(mine.filter((r) => r.type === "regular"));
+      const cons = record(mine.filter((r) => r.type === "consolation"));
+      const madePlayoffs = mine.some((r) => r.type === "playoff");
+      const finish = fin[team] ?? null;
+      const scoringIndex = rec.pfAvg / leaguePPG;
+      const cWeeks = new Set(mine.filter((r) => r.type === "consolation").map((r) => r.week));
+      const same = rows.filter((r) => cWeeks.has(r.week) && r.type !== "regular");
+      const consIndex = cons.games ? cons.pfAvg / (same.reduce((s, r) => s + r.pf, 0) / same.length) : null;
+      const finishPts = finish === nTeams ? HOS.last : finish === nTeams - 1 ? HOS.secondLast : 0;
+      const parts = {
+        finish: finishPts,
+        record: HOS.winPct * (0.5 - rec.pct),
+        scoring: HOS.scoring * (1 - scoringIndex),
+      };
+      const score = Object.values(parts).reduce((a, b) => a + b, 0);
+      const worst = mine.slice().sort((a, b) => a.pf - b.pf)[0];
+      const base = score - parts.finish;
+      out.push({
+        season: y, team, complete, finish, nTeams, reg: rec, consolation: cons, scoringIndex, consIndex, parts, score,
+        allPlay: allPlayRecord(reg)[team], worstWeek: { pf: worst.pf, week: worst.week, opp: worst.opp },
+        // in-progress: what finishing last would bring
+        ifLast: base + HOS.last,
+      });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+export function hallOfShame(games) {
+  const all = seasonShame(games);
+  const done = all.filter((x) => x.complete);
+  const inducted = done.slice(0, HOS.size);
+  const cutoff = inducted.at(-1)?.score ?? 0;
+  return {
+    inducted, cutoff,
+    dishonorable: done.slice(HOS.size, HOS.size + HOS.dishonorable),
+    // current season: only teams that would actually make the Hall of Shame by finishing last
+    watch: all.filter((x) => !x.complete && x.ifLast > cutoff).sort((a, b) => b.ifLast - a.ifLast),
+  };
+}

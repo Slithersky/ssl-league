@@ -91,7 +91,8 @@ const views = {
     const rivals = ALL_TEAMS.filter((t) => t !== name).map((t) => ({ t, h: S.headToHead(games, name, t) }))
       .filter((x) => x.h.reg.games + x.h.playoffs.games > 0);
     const hofYears = S.hallOfFame(games).inducted.filter((x) => x.team === name).map((x) => x.season);
-    return `<div class="team-head"><h1>${esc(name)}</h1>${hofYears.length ? `<a class="hof-badge" href="#hof">Hall of Fame: ${hofYears.join(", ")}</a>` : ""}
+    const shameYears = S.hallOfShame(games).inducted.filter((x) => x.team === name).map((x) => x.season);
+    return `<div class="team-head"><h1>${esc(name)}</h1>${hofYears.length ? `<a class="hof-badge" href="#hof">Hall of Fame: ${hofYears.join(", ")}</a>` : ""}${shameYears.length ? `<a class="hos-badge" href="#shame">Hall of Shame: ${shameYears.join(", ")}</a>` : ""}
       <select id="tm">${opts(ALL_TEAMS, name)}</select></div>
       <div class="figs">
         <div><b>${p.titleSeasons.length}</b><span>Titles ${p.titleSeasons.length ? yrs(p.titleSeasons) : ""}</span></div>
@@ -201,6 +202,31 @@ const views = {
       <div class="card wide"><h3>Honorable mentions</h3><p class="muted small">The next best seasons, just outside the top ${H.size}.</p>
         ${honorable.map((x) => `<div class="hb"><span>${teamLink(x.team)} <em class="muted">${x.season}</em></span><div class="bar"><i style="width:${(x.score / cutoff) * 100}%"></i></div><b>${x.score.toFixed(1)}</b>
           <small>${finTxt(x)} · ${S.fmtRecord(x.reg)} · ${pctTxt(x.scoringIndex)} scoring · ${(cutoff - x.score).toFixed(1)} points short · ${parts(x)}</small></div>`).join("")}
+      </div>`;
+  },
+
+  shame() {
+    const { inducted, dishonorable, watch, cutoff } = S.hallOfShame(games);
+    const pctTxt = (i) => `${i >= 1 ? "+" : "−"}${Math.abs((i - 1) * 100).toFixed(1)}%`;
+    const finTxt = (x) => (x.finish === x.nTeams ? "Sacko" : x.finish ? `${ord(x.finish)} place` : "–");
+    const top = inducted[0]?.score ?? 1;
+    const line = (x) => `${S.fmtRecord(x.reg)} · ${f2(x.reg.pfAvg)} a game (${pctTxt(x.scoringIndex)} vs. league) · all-play ${S.fmtRecord(x.allPlay)} · consolation ${x.consolation.games ? `${S.fmtRecord(x.consolation)}, ${f2(x.consolation.pfAvg)} a game` : "–"} · worst week ${f2(x.worstWeek.pf)} (Wk ${x.worstWeek.week} vs ${esc(x.worstWeek.opp)})`;
+    return `<h1>Hall of Shame</h1>
+      <div class="card wide shame">
+        ${inducted.map((x, n) => `<div class="hf"><i>${n + 1}</i>
+          <span>${teamLink(x.team)} <b class="yr">${x.season}</b> <em class="${x.finish === x.nTeams ? "neg" : "muted"}">${finTxt(x)}</em></span>
+          <div class="bar"><i style="width:${(x.score / top) * 100}%"></i></div>
+          <b class="neg">−${x.score.toFixed(1)}</b>
+          <small>${line(x)}</small></div>`).join("")}
+      </div>
+      ${watch.length ? `<div class="card wide shame"><h3>${watch[0].season} Sacko watch</h3>
+        <p class="muted small">Would make the Hall of Shame by finishing last.</p>
+        ${watch.map((x) => `<div class="hb"><span>${teamLink(x.team)}</span><div class="bar"><i style="width:${Math.min(100, (x.ifLast / cutoff) * 100)}%"></i></div><b class="neg">−${x.ifLast.toFixed(1)}</b>
+          <small>${S.fmtRecord(x.reg)} · ${pctTxt(x.scoringIndex)} scoring · ${x.ifLast > cutoff ? "<b>Would make the Hall of Shame</b>" : `${(cutoff - x.ifLast).toFixed(1)} short of the Hall of Shame`}</small></div>`).join("")}
+      </div>` : ""}
+      <div class="card wide shame"><h3>Dishonorable mentions</h3>
+        ${dishonorable.map((x) => `<div class="hb"><span>${teamLink(x.team)} <em class="muted">${x.season}</em></span><div class="bar"><i style="width:${(x.score / cutoff) * 100}%"></i></div><b class="neg">−${x.score.toFixed(1)}</b>
+          <small>${finTxt(x)} · ${line(x)}</small></div>`).join("")}
       </div>`;
   },
 

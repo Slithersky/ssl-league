@@ -32,7 +32,7 @@ nav a:hover{opacity:1;text-decoration:none}nav a.on{opacity:1;border-color:var(-
 </style>
 <header>
   <div class="top"><h1><a href="#home">SSL</a></h1><p>League history since 2017 · <span id="updated"></span></p></div>
-  <nav><a href="#home">Home</a><a href="#recaps">Recaps</a><a href="#standings">Standings</a><a href="#team">Teams</a><a href="#h2h">Head-to-head</a><a href="#records">Record book</a><a href="#luck">Luck</a><a href="#hof">Hall of Fame</a><a href="#prestige">Prestige</a></nav>
+  <nav><a href="#home">Home</a><a href="#recaps">Recaps</a><a href="#standings">Standings</a><a href="#team">Teams</a><a href="#h2h">Head-to-head</a><a href="#records">Record book</a><a href="#luck">Luck</a><a href="#hof">Hall of Fame</a><a href="#shame">Hall of Shame</a><a href="#prestige">Prestige</a></nav>
 </header>
 <style>
 main{max-width:1240px;margin:auto;padding:24px 16px 60px}
@@ -73,11 +73,13 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;
 .plaque .nm{font:800 46px/1 "Barlow Condensed",sans-serif;color:#fff;margin:6px 0 2px}.plaque .stars{color:var(--gold);font-size:20px;min-height:26px}
 .plaque dl{grid-template-columns:auto minmax(0,1fr);text-align:left;font-size:14px;margin:12px 0;gap:4px 12px;width:100%}.plaque dt{color:#c9b47a}.plaque dd{color:#fff}
 .plaque .pts{font-weight:600;font-size:14px;color:var(--gold);border-top:1px solid #8a6a10;padding-top:10px;width:100%}
-.hf{display:grid;grid-template-columns:28px minmax(0,15em) minmax(0,1fr) 52px;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.hf{display:grid;grid-template-columns:28px minmax(0,15em) minmax(0,1fr) 64px;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .hf>i{font:800 24px "Barlow Condensed",sans-serif;font-style:normal;color:var(--gold)}.hf>b{text-align:right;font-variant-numeric:tabular-nums}.hf .yr{font-weight:600}.hf em{font-style:normal;font-size:14px}
 .hf small{grid-column:2/5;color:var(--mut);font-size:13px}
 @media(max-width:600px){.hf{grid-template-columns:24px minmax(0,1fr) 44px}.hf .bar{display:none}.hf small{grid-column:2/4}}
-.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 52px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.hb>b{text-align:right}
+.shame .hf>i{color:var(--neg)}.shame .bar i{background:light-dark(#3a3a3a,#8a8a8a)}
+.hos-badge{background:light-dark(#2b2b2b,#d8d8d8);color:light-dark(#fff,#141414)!important;font-weight:600;font-size:14px;padding:6px 12px;border-radius:20px;text-decoration:none!important}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 64px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.hb>b{text-align:right}
 .hb small{grid-column:1/4;color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:2px 12px}
 .hof-badge{background:var(--gold);color:#141414!important;font-weight:600;font-size:14px;padding:6px 12px;border-radius:20px;text-decoration:none!important}
 .pr{display:grid;grid-template-columns:28px minmax(0,9em) minmax(0,1fr) 48px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -440,7 +442,66 @@ function hallOfFame(games) {
   };
 }
 
-const S = { round2, pct, teamRows, record, fmtRecord, seasons, teams, seasonComplete, finishes, medianRecord, allPlayRecord, seasonStandings, prestige, streaks, currentStreaks, headToHead, teamProfile, recordBook, luck, luckiestSeasons, HOF, seasonScores, hallOfFame };
+// Hall of Shame: the 5 worst single seasons ever, driven mostly by the regular season.
+//   finish: 15 for last place (the Sacko), 5 for the 9th-place game
+//   + 100 × (.500 − regular-season win%)
+//   + 200 × (1 − scoring index)
+const HOS = { last: 15, secondLast: 5, winPct: 100, scoring: 200, size: 5, dishonorable: 3 };
+
+function seasonShame(games) {
+  const out = [];
+  for (const y of seasons(games)) {
+    const rows = teamRows(games.filter((g) => g.season === y));
+    const reg = rows.filter((r) => r.type === "regular");
+    if (!reg.length) continue;
+    const leaguePPG = reg.reduce((s, r) => s + r.pf, 0) / reg.length;
+    const nTeams = new Set(reg.map((r) => r.team)).size;
+    const fin = finishes(games, y);
+    const complete = seasonComplete(games, y);
+    for (const team of new Set(reg.map((r) => r.team))) {
+      const mine = rows.filter((r) => r.team === team);
+      const rec = record(mine.filter((r) => r.type === "regular"));
+      const cons = record(mine.filter((r) => r.type === "consolation"));
+      const madePlayoffs = mine.some((r) => r.type === "playoff");
+      const finish = fin[team] ?? null;
+      const scoringIndex = rec.pfAvg / leaguePPG;
+      const cWeeks = new Set(mine.filter((r) => r.type === "consolation").map((r) => r.week));
+      const same = rows.filter((r) => cWeeks.has(r.week) && r.type !== "regular");
+      const consIndex = cons.games ? cons.pfAvg / (same.reduce((s, r) => s + r.pf, 0) / same.length) : null;
+      const finishPts = finish === nTeams ? HOS.last : finish === nTeams - 1 ? HOS.secondLast : 0;
+      const parts = {
+        finish: finishPts,
+        record: HOS.winPct * (0.5 - rec.pct),
+        scoring: HOS.scoring * (1 - scoringIndex),
+      };
+      const score = Object.values(parts).reduce((a, b) => a + b, 0);
+      const worst = mine.slice().sort((a, b) => a.pf - b.pf)[0];
+      const base = score - parts.finish;
+      out.push({
+        season: y, team, complete, finish, nTeams, reg: rec, consolation: cons, scoringIndex, consIndex, parts, score,
+        allPlay: allPlayRecord(reg)[team], worstWeek: { pf: worst.pf, week: worst.week, opp: worst.opp },
+        // in-progress: what finishing last would bring
+        ifLast: base + HOS.last,
+      });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+function hallOfShame(games) {
+  const all = seasonShame(games);
+  const done = all.filter((x) => x.complete);
+  const inducted = done.slice(0, HOS.size);
+  const cutoff = inducted.at(-1)?.score ?? 0;
+  return {
+    inducted, cutoff,
+    dishonorable: done.slice(HOS.size, HOS.size + HOS.dishonorable),
+    // current season: only teams that would actually make the Hall of Shame by finishing last
+    watch: all.filter((x) => !x.complete && x.ifLast > cutoff).sort((a, b) => b.ifLast - a.ifLast),
+  };
+}
+
+const S = { round2, pct, teamRows, record, fmtRecord, seasons, teams, seasonComplete, finishes, medianRecord, allPlayRecord, seasonStandings, prestige, streaks, currentStreaks, headToHead, teamProfile, recordBook, luck, luckiestSeasons, HOF, seasonScores, hallOfFame, HOS, seasonShame, hallOfShame };
 // Weekly recap: finds the storylines in a week, then writes them up.
 // weekFacts() is the data; writeRecap() is the built-in (no-AI) writer.
 
@@ -957,7 +1018,8 @@ const views = {
     const rivals = ALL_TEAMS.filter((t) => t !== name).map((t) => ({ t, h: S.headToHead(games, name, t) }))
       .filter((x) => x.h.reg.games + x.h.playoffs.games > 0);
     const hofYears = S.hallOfFame(games).inducted.filter((x) => x.team === name).map((x) => x.season);
-    return `<div class="team-head"><h1>${esc(name)}</h1>${hofYears.length ? `<a class="hof-badge" href="#hof">Hall of Fame: ${hofYears.join(", ")}</a>` : ""}
+    const shameYears = S.hallOfShame(games).inducted.filter((x) => x.team === name).map((x) => x.season);
+    return `<div class="team-head"><h1>${esc(name)}</h1>${hofYears.length ? `<a class="hof-badge" href="#hof">Hall of Fame: ${hofYears.join(", ")}</a>` : ""}${shameYears.length ? `<a class="hos-badge" href="#shame">Hall of Shame: ${shameYears.join(", ")}</a>` : ""}
       <select id="tm">${opts(ALL_TEAMS, name)}</select></div>
       <div class="figs">
         <div><b>${p.titleSeasons.length}</b><span>Titles ${p.titleSeasons.length ? yrs(p.titleSeasons) : ""}</span></div>
@@ -1067,6 +1129,31 @@ const views = {
       <div class="card wide"><h3>Honorable mentions</h3><p class="muted small">The next best seasons, just outside the top ${H.size}.</p>
         ${honorable.map((x) => `<div class="hb"><span>${teamLink(x.team)} <em class="muted">${x.season}</em></span><div class="bar"><i style="width:${(x.score / cutoff) * 100}%"></i></div><b>${x.score.toFixed(1)}</b>
           <small>${finTxt(x)} · ${S.fmtRecord(x.reg)} · ${pctTxt(x.scoringIndex)} scoring · ${(cutoff - x.score).toFixed(1)} points short · ${parts(x)}</small></div>`).join("")}
+      </div>`;
+  },
+
+  shame() {
+    const { inducted, dishonorable, watch, cutoff } = S.hallOfShame(games);
+    const pctTxt = (i) => `${i >= 1 ? "+" : "−"}${Math.abs((i - 1) * 100).toFixed(1)}%`;
+    const finTxt = (x) => (x.finish === x.nTeams ? "Sacko" : x.finish ? `${ord(x.finish)} place` : "–");
+    const top = inducted[0]?.score ?? 1;
+    const line = (x) => `${S.fmtRecord(x.reg)} · ${f2(x.reg.pfAvg)} a game (${pctTxt(x.scoringIndex)} vs. league) · all-play ${S.fmtRecord(x.allPlay)} · consolation ${x.consolation.games ? `${S.fmtRecord(x.consolation)}, ${f2(x.consolation.pfAvg)} a game` : "–"} · worst week ${f2(x.worstWeek.pf)} (Wk ${x.worstWeek.week} vs ${esc(x.worstWeek.opp)})`;
+    return `<h1>Hall of Shame</h1>
+      <div class="card wide shame">
+        ${inducted.map((x, n) => `<div class="hf"><i>${n + 1}</i>
+          <span>${teamLink(x.team)} <b class="yr">${x.season}</b> <em class="${x.finish === x.nTeams ? "neg" : "muted"}">${finTxt(x)}</em></span>
+          <div class="bar"><i style="width:${(x.score / top) * 100}%"></i></div>
+          <b class="neg">−${x.score.toFixed(1)}</b>
+          <small>${line(x)}</small></div>`).join("")}
+      </div>
+      ${watch.length ? `<div class="card wide shame"><h3>${watch[0].season} Sacko watch</h3>
+        <p class="muted small">Would make the Hall of Shame by finishing last.</p>
+        ${watch.map((x) => `<div class="hb"><span>${teamLink(x.team)}</span><div class="bar"><i style="width:${Math.min(100, (x.ifLast / cutoff) * 100)}%"></i></div><b class="neg">−${x.ifLast.toFixed(1)}</b>
+          <small>${S.fmtRecord(x.reg)} · ${pctTxt(x.scoringIndex)} scoring · ${x.ifLast > cutoff ? "<b>Would make the Hall of Shame</b>" : `${(cutoff - x.ifLast).toFixed(1)} short of the Hall of Shame`}</small></div>`).join("")}
+      </div>` : ""}
+      <div class="card wide shame"><h3>Dishonorable mentions</h3>
+        ${dishonorable.map((x) => `<div class="hb"><span>${teamLink(x.team)} <em class="muted">${x.season}</em></span><div class="bar"><i style="width:${(x.score / cutoff) * 100}%"></i></div><b class="neg">−${x.score.toFixed(1)}</b>
+          <small>${finTxt(x)} · ${line(x)}</small></div>`).join("")}
       </div>`;
   },
 
