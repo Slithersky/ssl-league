@@ -215,8 +215,8 @@ export function teamProfile(games, team) {
 }
 
 // Record book: top-N lists for a game type ("regular" or "playoff").
-export function recordBook(games, type, n = 10) {
-  const gs = games.filter((g) => g.type === type).map((g) => {
+export function recordBook(games, type, n = 10, team = null) {
+  const gs = games.filter((g) => g.type === type && (!team || g.team1 === team || g.team2 === team)).map((g) => {
     const win = g.score1 >= g.score2;
     return {
       ...g,
@@ -225,7 +225,7 @@ export function recordBook(games, type, n = 10) {
       total: round2(g.score1 + g.score2), margin: round2(Math.abs(g.score1 - g.score2)),
     };
   });
-  const rows = teamRows(games.filter((g) => g.type === type));
+  const rows = teamRows(games.filter((g) => g.type === type)).filter((r) => !team || r.team === team);
   const top = (arr, f, dir = -1) => arr.slice().sort((a, b) => dir * (f(a) - f(b))).slice(0, n);
   const decisive = gs.filter((g) => g.margin > 0);
   return {
@@ -237,5 +237,114 @@ export function recordBook(games, type, n = 10) {
     smallestMargin: top(decisive, (g) => g.margin, 1),
     fewestInWin: top(rows.filter((r) => r.result === "W"), (r) => r.pf, 1),
     mostInLoss: top(rows.filter((r) => r.result === "L"), (r) => r.pf),
+  };
+}
+
+// Luck: actual wins vs. expected wins from all-play (your weekly score vs. every other team).
+// expected = all-play win% × games. luck = actual − expected (+ = schedule helped you).
+// season = a year, or null for all-time (sums each season's numbers).
+export function luck(games, season = null) {
+  const yrs = season ? [season] : seasons(games);
+  const out = {};
+  for (const y of yrs) {
+    const rows = teamRows(games.filter((g) => g.season === y && g.type === "regular"));
+    if (!rows.length) continue;
+    const ap = allPlayRecord(rows);
+    const leaguePF = rows.reduce((s, r) => s + r.pf, 0) / rows.length;
+    for (const t of new Set(rows.map((r) => r.team))) {
+      const mine = rows.filter((r) => r.team === t);
+      const rec = record(mine);
+      const a = ap[t];
+      const apPct = (a.w + a.t / 2) / (a.w + a.l + a.t);
+      const o = (out[t] ??= { team: t, w: 0, l: 0, t: 0, games: 0, apW: 0, apL: 0, apT: 0, expected: 0, pf: 0, pa: 0, leaguePF: 0, seasons: 0 });
+      o.w += rec.w; o.l += rec.l; o.t += rec.t; o.games += rec.games;
+      o.apW += a.w; o.apL += a.l; o.apT += a.t;
+      o.expected += apPct * rec.games;
+      o.pf += rec.pf; o.pa += rec.pa; o.leaguePF += leaguePF * rec.games; o.seasons++;
+    }
+  }
+  return Object.values(out).map((o) => ({
+    ...o,
+    actual: o.w + o.t / 2,
+    luck: o.w + o.t / 2 - o.expected,
+    apPct: (o.apW + o.apT / 2) / (o.apW + o.apL + o.apT),
+    pfAvg: o.pf / o.games,
+    paAvg: o.pa / o.games,
+    paVsLeague: o.pa / o.games - o.leaguePF / o.games, // + = opponents scored more than league average against you
+  })).sort((a, b) => b.luck - a.luck);
+}
+
+// Luckiest / unluckiest single seasons ever.
+export function luckiestSeasons(games) {
+  return seasons(games).flatMap((y) => luck(games, y).map((t) => ({ ...t, season: y })))
+    .filter((t) => t.games >= 10).sort((a, b) => b.luck - a.luck);
+}
+
+// Hall of Fame: great single seasons ("Jeremy's 2022 team"), not careers. Not every year has one.
+//   finish: 35 for a title, 10 for runner-up, 3 for any other playoff trip
+//   + 100 × (regular-season win% − .500)      → 12-2 (.857) is +35.7
+//   + 200 × (scoring index − 1)               → scoring 10% above that season's league average is +20
+//   + 100 × (playoff scoring index − 1)       → playoff points per game vs. everyone's scores those same weeks
+//     (half the weight of regular-season scoring, since it's only 2–3 games)
+// The Hall holds the 5 best seasons ever; a new great season has to knock one out.
+export const HOF = { champion: 35, runnerUp: 10, playoffs: 3, winPct: 100, scoring: 200, playoffScoring: 100, size: 5, honorable: 3 };
+
+export function seasonScores(games) {
+  const out = [];
+  for (const y of seasons(games)) {
+    const yg = games.filter((g) => g.season === y);
+    const rows = teamRows(yg);
+    const reg = rows.filter((r) => r.type === "regular");
+    if (!reg.length) continue;
+    const leaguePPG = reg.reduce((s, r) => s + r.pf, 0) / reg.length;
+    const ap = allPlayRecord(reg);
+    const fin = finishes(games, y);
+    const complete = seasonComplete(games, y);
+    for (const team of new Set(reg.map((r) => r.team))) {
+      const mine = rows.filter((r) => r.team === team);
+      const rec = record(mine.filter((r) => r.type === "regular"));
+      const po = record(mine.filter((r) => r.type === "playoff"));
+      const madePlayoffs = po.games > 0;
+      const finish = fin[team] ?? null;
+      const scoringIndex = rec.pfAvg / leaguePPG;
+      const finishPts = finish === 1 ? HOF.champion : finish === 2 ? HOF.runnerUp : madePlayoffs ? HOF.playoffs : 0;
+      // playoff scoring vs. everyone's scores in those same weeks (consolation games included),
+      // so a league-wide high-scoring week doesn't make every playoff team look great
+      const poWeeks = new Set(mine.filter((r) => r.type === "playoff").map((r) => r.week));
+      const sameWeeks = rows.filter((r) => poWeeks.has(r.week) && r.type !== "regular");
+      const weekAvg = sameWeeks.length ? sameWeeks.reduce((s, r) => s + r.pf, 0) / sameWeeks.length : null;
+      const playoffIndex = po.games ? po.pfAvg / weekAvg : null;
+      const parts = {
+        finish: finishPts,
+        record: HOF.winPct * (rec.pct - 0.5),
+        scoring: HOF.scoring * (scoringIndex - 1),
+        playoffScoring: playoffIndex ? HOF.playoffScoring * (playoffIndex - 1) : 0,
+      };
+      const score = Object.values(parts).reduce((a, b) => a + b, 0);
+      const best = mine.slice().sort((a, b) => b.pf - a.pf)[0];
+      const a = ap[team];
+      out.push({
+        season: y, team, complete, finish, reg: rec, playoffs: po, scoringIndex, playoffIndex, leaguePPG, parts, score,
+        allPlay: a, bestWeek: { pf: best.pf, week: best.week, opp: best.opp },
+        // in-progress seasons: what a title / runner-up finish would bring
+        // playoff scoring isn't known yet, so project it at the team's regular-season pace
+        ifChampion: score - parts.finish - parts.playoffScoring + HOF.champion + HOF.playoffScoring * ((playoffIndex ?? scoringIndex) - 1),
+        ifRunnerUp: score - parts.finish - parts.playoffScoring + HOF.runnerUp + HOF.playoffScoring * ((playoffIndex ?? scoringIndex) - 1),
+      });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+export function hallOfFame(games) {
+  const all = seasonScores(games);
+  const done = all.filter((x) => x.complete); // already sorted best first
+  const inducted = done.slice(0, HOF.size);
+  const cutoff = inducted.at(-1)?.score ?? 0;
+  return {
+    inducted,
+    cutoff,
+    honorable: done.slice(HOF.size, HOF.size + HOF.honorable),
+    watch: all.filter((x) => !x.complete && x.ifChampion > cutoff).sort((a, b) => b.ifChampion - a.ifChampion),
   };
 }

@@ -90,7 +90,8 @@ const views = {
     const streakTxt = (s) => s.runs.map((r) => `${r.start.season === r.end.season ? `Wk ${r.start.week}–${r.end.week}, ${r.end.season}` : `Wk ${r.start.week} ’${String(r.start.season).slice(2)} – Wk ${r.end.week} ’${String(r.end.season).slice(2)}`}`).join("; ");
     const rivals = ALL_TEAMS.filter((t) => t !== name).map((t) => ({ t, h: S.headToHead(games, name, t) }))
       .filter((x) => x.h.reg.games + x.h.playoffs.games > 0);
-    return `<div class="team-head"><h1>${esc(name)}</h1>
+    const hofYears = S.hallOfFame(games).inducted.filter((x) => x.team === name).map((x) => x.season);
+    return `<div class="team-head"><h1>${esc(name)}</h1>${hofYears.length ? `<a class="hof-badge" href="#hof">Hall of Fame: ${hofYears.join(", ")}</a>` : ""}
       <select id="tm">${opts(ALL_TEAMS, name)}</select></div>
       <div class="figs">
         <div><b>${p.titleSeasons.length}</b><span>Titles ${p.titleSeasons.length ? yrs(p.titleSeasons) : ""}</span></div>
@@ -132,13 +133,21 @@ const views = {
       <div class="card"><h3>Every game</h3><ul class="games">${h.games.map((r) => `<li class="${r.result}"><span>${r.season} Wk ${r.week}${r.type !== "regular" ? ` · ${r.type}` : ""}</span><b>${f2(r.pf)} – ${f2(r.pa)}</b></li>`).join("")}</ul></div></div>` : ""}`;
   },
 
-  records(type = "regular") {
-    const b = S.recordBook(games, type, 10);
+  records(type = "regular", season = "all", team = "all") {
+    const pool = season === "all" ? games : games.filter((g) => g.season == season);
+    const tm = team === "all" ? null : team;
+    const b = S.recordBook(pool, type, 10, tm);
     const ind = (list, k = "pf") => list.map((r, i) => `<li><i>${i + 1}</i><span>${teamLink(r.team)} <em>vs ${esc(r.opp)}</em></span><b>${f2(r[k])}</b><small>Wk ${r.week}, ${r.season}</small></li>`).join("");
     const gm = (list, k) => list.map((g, i) => `<li><i>${i + 1}</i><span>${teamLink(g.winner)} ${f2(g.wScore)} – ${f2(g.lScore)} ${esc(g.loser)}</span><b>${f2(g[k])}</b><small>Wk ${g.week}, ${g.season}</small></li>`).join("");
-    const box = (t, inner) => `<div class="card"><h3>${t}</h3><ol class="rec">${inner}</ol></div>`;
+    const box = (t, inner) => `<div class="card"><h3>${t}</h3>${inner ? `<ol class="rec">${inner}</ol>` : `<p class="muted">No games yet.</p>`}</div>`;
+    const label = [season === "all" ? "All-time" : season, tm, type === "regular" ? "regular season" : "playoffs"].filter(Boolean).join(" · ");
     return `<h1>Record book</h1>
-      <div class="controls"><select id="rt">${opts(["regular", "playoff"], type, (x) => (x === "regular" ? "Regular season" : "Playoffs"))}</select></div>
+      <div class="controls">
+        <select id="rt" aria-label="Game type">${opts(["regular", "playoff"], type, (x) => (x === "regular" ? "Regular season" : "Playoffs"))}</select>
+        <select id="ry" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
+        <select id="rtm" aria-label="Team">${opts(["all", ...ALL_TEAMS], team, (x) => (x === "all" ? "All teams" : x))}</select>
+      </div>
+      <p class="muted">${esc(label)}</p>
       <div class="grid">
         ${box("Most points in a game", ind(b.mostPoints))}${box("Fewest points in a game", ind(b.fewestPoints))}
         ${box("Highest combined score", gm(b.highestTotal, "total"))}${box("Lowest combined score", gm(b.lowestTotal, "total"))}
@@ -147,11 +156,58 @@ const views = {
       </div>`;
   },
 
+  luck(season = "all") {
+    const yr = season === "all" ? null : Number(season);
+    const list = S.luck(games, yr);
+    const max = Math.max(1, ...list.map((t) => Math.abs(t.luck)));
+    const sign = (x) => { const n = Math.round(x * 10) / 10; return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1); };
+    const best = S.luckiestSeasons(games);
+    const seasonRow = (t) => `<li><span>${teamLink(t.team)} <em>${t.season}</em></span><b class="${t.luck > 0 ? "pos" : "neg"}">${sign(t.luck)}</b><small>${t.w}-${t.l} actual · ${t.expected.toFixed(1)} expected wins · all-play ${p3(t.apPct)}</small></li>`;
+    return `<h1>Luck</h1>
+      <div class="controls"><select id="ly" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select></div>
+      <div class="card wide">
+        <div class="lk lk-head"><span>Team</span><span>Unlucky ← → Lucky</span><span>Luck</span></div>
+        ${list.map((t) => `<div class="lk"><span>${teamLink(t.team)}</span>
+          <div class="dv"><i class="${t.luck >= 0 ? "up" : "dn"}" style="width:${(Math.abs(t.luck) / max) * 50}%"></i></div>
+          <b class="${t.luck > 0 ? "pos" : t.luck < 0 ? "neg" : ""}">${sign(t.luck)}</b>
+          <small>${t.w}-${t.l}${t.t ? "-" + t.t : ""} actual · ${t.expected.toFixed(1)} expected · all-play ${t.apW}-${t.apL}${t.apT ? "-" + t.apT : ""} (${p3(t.apPct)}) · opponents scored ${sign(t.paVsLeague)} vs. league avg${yr ? "" : ` · ${t.seasons} season${t.seasons > 1 ? "s" : ""}`}</small></div>`).join("")}
+      </div>
+      <div class="cols">
+        <div class="card"><h3>Luckiest seasons ever</h3><ol class="rec lucky">${best.slice(0, 5).map(seasonRow).join("")}</ol></div>
+        <div class="card"><h3>Most robbed seasons ever</h3><ol class="rec lucky">${best.slice(-5).reverse().map(seasonRow).join("")}</ol></div>
+      </div>`;
+  },
+
+  hof() {
+    const { inducted, honorable, watch, cutoff } = S.hallOfFame(games);
+    const H = S.HOF;
+    const pctTxt = (i) => `${i >= 1 ? "+" : "−"}${Math.abs((i - 1) * 100).toFixed(1)}%`;
+    const finTxt = (x) => (x.finish === 1 ? "Champion" : x.finish === 2 ? "Runner-up" : x.finish ? `${ord(x.finish)} place` : "–");
+    const parts = (x) => [["Finish", x.parts.finish], ["Record", x.parts.record], ["Scoring", x.parts.scoring], ["Playoff scoring", x.parts.playoffScoring]]
+      .map(([k, v]) => `<span class="${v < 0 ? "neg" : ""}">${k} ${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}</span>`).join("");
+    return `<h1>Hall of Fame</h1>
+      <div class="card wide">
+        ${inducted.map((x, n) => `<div class="hf"><i>${n + 1}</i>
+          <span>${teamLink(x.team)} <b class="yr">${x.season}</b> <em class="${x.finish === 1 ? "gold-t" : "muted"}">${x.finish === 1 ? "★ " : ""}${finTxt(x)}</em></span>
+          <div class="bar"><i class="gold" style="width:${(x.score / inducted.reduce((m, y) => Math.max(m, y.score), 0)) * 100}%"></i></div>
+          <b>${x.score.toFixed(1)}</b>
+          <small>${S.fmtRecord(x.reg)} · ${f2(x.reg.pfAvg)} a game (${pctTxt(x.scoringIndex)} vs. league) · all-play ${S.fmtRecord(x.allPlay)} · playoffs ${x.playoffs.games ? `${S.fmtRecord(x.playoffs)}, ${f2(x.playoffs.pfAvg)} a game` : "–"} · best week ${f2(x.bestWeek.pf)} (Wk ${x.bestWeek.week} vs ${esc(x.bestWeek.opp)})</small></div>`).join("")}
+      </div>
+      ${watch.length ? `<div class="card wide"><h3>${watch[0].season} watch</h3>
+        <p class="muted small">This season isn't finished. These teams would crack the top ${H.size} (currently ${cutoff.toFixed(1)} to get in) with the right finish, if they keep scoring like they have all year.</p>
+        ${watch.map((x) => `<div class="hb"><span>${teamLink(x.team)}</span><div class="bar"><i class="gold" style="width:${Math.min(100, (x.ifChampion / (cutoff + 30)) * 100)}%"></i></div><b>${x.ifChampion.toFixed(1)}</b>
+          <small>${S.fmtRecord(x.reg)}, ${pctTxt(x.scoringIndex)} scoring · ${x.ifRunnerUp > cutoff ? "<b>In with a trip to the final</b>" : "In only with a title"} · assumes playoff scoring at their regular-season pace</small></div>`).join("")}
+      </div>` : ""}
+      <div class="card wide"><h3>Honorable mentions</h3><p class="muted small">The next best seasons, just outside the top ${H.size}.</p>
+        ${honorable.map((x) => `<div class="hb"><span>${teamLink(x.team)} <em class="muted">${x.season}</em></span><div class="bar"><i style="width:${(x.score / cutoff) * 100}%"></i></div><b>${x.score.toFixed(1)}</b>
+          <small>${finTxt(x)} · ${S.fmtRecord(x.reg)} · ${pctTxt(x.scoringIndex)} scoring · ${(cutoff - x.score).toFixed(1)} points short · ${parts(x)}</small></div>`).join("")}
+      </div>`;
+  },
+
   prestige() {
     const p = S.prestige(games);
     const max = p[0].score;
     return `<h1>Prestige power rankings</h1>
-      <p class="muted">(1 + 0.2 × titles) × (reg. wins ÷ avg reg. pct × 0.1 + playoff wins ÷ avg playoff pct × 0.2) ÷ seasons</p>
       <div class="card wide">${p.map((t) => `
         <div class="pr"><i>${t.rank}</i><span>${teamLink(t.team)}${"★".repeat(t.titles) ? ` <em class="gold-t">${"★".repeat(t.titles)}</em>` : ""}</span>
         <div class="bar"><i style="width:${(t.score / max) * 100}%"></i></div><b>${t.score.toFixed(2)}</b>
@@ -170,7 +226,8 @@ function render() {
   if (view === "team") html = views.team(bySlug[arg] ?? ALL_TEAMS[0]);
   else if (view === "h2h") { const [a, b] = arg.split("--"); html = views.h2h(bySlug[a], bySlug[b]); }
   else if (view === "standings") html = views.standings(arg || undefined);
-  else if (view === "records") html = views.records(arg || undefined);
+  else if (view === "records") { const [t, y, ...tm] = rest; const tn = tm.join("-"); html = views.records(t || undefined, y || undefined, tn && tn !== "all" ? bySlug[tn] : undefined); }
+  else if (view === "luck") html = views.luck(arg || undefined);
   else if (view === "recaps") { const [s, w] = rest; html = views.recaps(s || undefined, w || undefined); }
   else html = (views[view] ?? views.home)();
   $("main").innerHTML = html;
@@ -178,7 +235,9 @@ function render() {
   const go = (id, fn) => $(id)?.addEventListener("change", fn);
   go("tm", (e) => (location.hash = `team-${slug(e.target.value)}`));
   go("ss", (e) => (location.hash = `standings-${e.target.value}`));
-  go("rt", (e) => (location.hash = `records-${e.target.value}`));
+  const rec = () => (location.hash = `records-${$("rt").value}-${$("ry").value}-${$("rtm").value === "all" ? "all" : slug($("rtm").value)}`);
+  go("rt", rec); go("ry", rec); go("rtm", rec);
+  go("ly", (e) => (location.hash = `luck-${e.target.value}`));
   go("rs", (e) => (location.hash = `recaps-${e.target.value}`));
   go("rw", (e) => (location.hash = `recaps-${$("rs").value}-${e.target.value}`));
   const hh = () => (location.hash = `h2h-${slug($("ha").value)}--${slug($("hb").value)}`);

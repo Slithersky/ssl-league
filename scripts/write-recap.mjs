@@ -9,12 +9,33 @@ const { season, week } = s && w ? { season: s, week: w } : latestWeek(games);
 const out = `data/recaps/${season}-w${String(week).padStart(2, "0")}.json`;
 fs.mkdirSync("data/recaps", { recursive: true });
 if (fs.existsSync(out) && !process.argv.includes("--force")) {
-  console.log(`${out} already exists (use --force to rewrite)`);
-  process.exit(0);
+  const existing = JSON.parse(fs.readFileSync(out, "utf8"));
+  // A built-in recap gets upgraded once an API key is available; an AI one is kept.
+  if (existing.author !== "built-in" || !process.env.ANTHROPIC_API_KEY) {
+    console.log(`${out} already exists (use --force to rewrite)`);
+    process.exit(0);
+  }
 }
 
 const facts = weekFacts(games, season, week);
 let recap = writeRecap(facts);
+
+const PROMPT = `You're the columnist for the SSL, a fantasy football league of ten friends that's been running since 2017. Write this week's recap.
+
+Voice: a sharp, funny sports columnist writing for people who all know each other. Confident, specific, a little trash talk — the kind friends give each other, never cruel. Vary your sentence rhythm. Have opinions.
+
+Rules:
+- Use ONLY the facts provided. Never invent players, injuries, trades, quotes, or numbers. You may do simple arithmetic on the numbers given.
+- Don't open with the closest game by default. Lead with the week's best storyline — an upset, a record-book entry, a streak, playoff stakes, a lopsided rivalry — whatever is genuinely most interesting.
+- Cover every matchup, but not with equal weight: 2–4 sentences for the big stories, one punchy line for the rest. Weave in context (season records, last meeting, all-time series, streaks, scoring rank) rather than listing stats.
+- Avoid stock phrases like "came down to the wire," "ran off the field," "rolling," "a tale of two," "when the dust settled." No emoji, no headers, no bullet points.
+- End with the standings or playoff picture and one line looking ahead.
+- 350–500 words. Title: short and punchy, specific to this week (no "Week N Recap").
+
+Return only JSON: {"title": "...", "body": "...paragraphs separated by blank lines..."}
+
+FACTS:
+`;
 let author = "built-in";
 
 if (process.env.ANTHROPIC_API_KEY) {
@@ -31,12 +52,7 @@ if (process.env.ANTHROPIC_API_KEY) {
         max_tokens: 1500,
         messages: [{
           role: "user",
-          content:
-            `You write the weekly recap for the SSL, a 10-person fantasy football league of friends that has existed since 2017. ` +
-            `Write it like a fun sports column: narrative, a little trash talk, but never mean-spirited. 300–450 words. ` +
-            `Use ONLY the facts below — do not invent players, injuries or numbers. Lead with the best storyline (upsets, nail-biters, streaks, record-book entries), ` +
-            `cover every matchup at least briefly, and end with the standings picture.\n\n` +
-            `Return JSON: {"title": "...", "body": "...paragraphs separated by blank lines..."}\n\nFACTS:\n${JSON.stringify(facts, null, 1)}`,
+          content: PROMPT + JSON.stringify(facts, null, 1),
         }],
       }),
     });

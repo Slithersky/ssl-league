@@ -32,7 +32,7 @@ nav a:hover{opacity:1;text-decoration:none}nav a.on{opacity:1;border-color:var(-
 </style>
 <header>
   <div class="top"><h1><a href="#home">SSL</a></h1><p>League history since 2017 · <span id="updated"></span></p></div>
-  <nav><a href="#home">Home</a><a href="#recaps">Recaps</a><a href="#standings">Standings</a><a href="#team">Teams</a><a href="#h2h">Head-to-head</a><a href="#records">Record book</a><a href="#prestige">Prestige</a></nav>
+  <nav><a href="#home">Home</a><a href="#recaps">Recaps</a><a href="#standings">Standings</a><a href="#team">Teams</a><a href="#h2h">Head-to-head</a><a href="#records">Record book</a><a href="#luck">Luck</a><a href="#hof">Hall of Fame</a><a href="#prestige">Prestige</a></nav>
 </header>
 <style>
 main{max-width:1240px;margin:auto;padding:24px 16px 60px}
@@ -62,6 +62,24 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;
 .games{list-style:none;padding:0;margin:0;max-height:520px;overflow:auto}.games li{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px}.games li.W b{color:var(--pos)}.games li.L b{color:var(--neg)}
 .rec{list-style:none;padding:0;margin:0}.rec li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .rec i{font-style:normal;color:var(--mut)}.rec b{font-variant-numeric:tabular-nums}.rec small{grid-column:2/4;color:var(--mut);font-size:13px}.rec em{color:var(--mut);font-style:normal}
+.lk{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 52px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.lk small{grid-column:1/4;color:var(--mut);font-size:13px}.lk>b{text-align:right;font-variant-numeric:tabular-nums}
+.lk-head{font-size:13px;color:var(--mut);border-bottom:2px solid var(--line);padding:4px 0}.lk-head span:nth-child(2){text-align:center}.lk-head span:last-child{text-align:right}
+.dv{position:relative;height:14px;background:var(--line);border-radius:7px}.dv::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--mut)}
+.dv i{position:absolute;top:0;bottom:0}.dv i.up{left:50%;background:var(--pos);border-radius:0 7px 7px 0}.dv i.dn{right:50%;background:var(--neg);border-radius:7px 0 0 7px}
+.lucky em{color:var(--mut);font-style:normal}.lucky li{grid-template-columns:minmax(0,1fr) auto}.lucky small{grid-column:1/3}
+.plaques{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;margin-bottom:18px}
+.plaque{display:flex;flex-direction:column;align-items:center;text-align:center;background:linear-gradient(160deg,#3a2a00,#1d1500);color:#f6e7b8;border:3px solid var(--gold);border-radius:14px;padding:22px 18px 18px;text-decoration:none!important;box-shadow:inset 0 0 0 6px #1d1500,inset 0 0 0 7px #8a6a10}
+.plaque:hover{filter:brightness(1.12)}.plaque .cls{font-size:13px;letter-spacing:.5px;color:var(--gold)}
+.plaque .nm{font:800 46px/1 "Barlow Condensed",sans-serif;color:#fff;margin:6px 0 2px}.plaque .stars{color:var(--gold);font-size:20px;min-height:26px}
+.plaque dl{grid-template-columns:auto minmax(0,1fr);text-align:left;font-size:14px;margin:12px 0;gap:4px 12px;width:100%}.plaque dt{color:#c9b47a}.plaque dd{color:#fff}
+.plaque .pts{font-weight:600;font-size:14px;color:var(--gold);border-top:1px solid #8a6a10;padding-top:10px;width:100%}
+.hf{display:grid;grid-template-columns:28px minmax(0,15em) minmax(0,1fr) 52px;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.hf>i{font:800 24px "Barlow Condensed",sans-serif;font-style:normal;color:var(--gold)}.hf>b{text-align:right;font-variant-numeric:tabular-nums}.hf .yr{font-weight:600}.hf em{font-style:normal;font-size:14px}
+.hf small{grid-column:2/5;color:var(--mut);font-size:13px}
+@media(max-width:600px){.hf{grid-template-columns:24px minmax(0,1fr) 44px}.hf .bar{display:none}.hf small{grid-column:2/4}}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 52px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.hb>b{text-align:right}
+.hb small{grid-column:1/4;color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:2px 12px}
+.hof-badge{background:var(--gold);color:#141414!important;font-weight:600;font-size:14px;padding:6px 12px;border-radius:20px;text-decoration:none!important}
 .pr{display:grid;grid-template-columns:28px minmax(0,9em) minmax(0,1fr) 48px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .pr>i{font:800 22px "Barlow Condensed",sans-serif;font-style:normal;color:var(--mut)}.pr small{grid-column:2/5;color:var(--mut);font-size:13px}.gold-t{color:var(--gold);font-style:normal}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.pr{grid-template-columns:24px minmax(0,1fr) 44px}.pr .bar{display:none}.pr small{grid-column:2/4}}
