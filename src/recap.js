@@ -51,7 +51,7 @@ export function weekFacts(games, season, week) {
       type: g.type, placementGame: g.placementGame ?? null,
       winner: w, loser: l, winnerScore: ws, loserScore: ls, margin, tags,
       winnerRecordBefore: fmtRecord(wPre), loserRecordBefore: fmtRecord(lPre),
-      allTimeSeries: `${w} leads ${fmtRecord(series)}`.replace(/leads (\d+)-(\d+)/, (m, a, b) => (Number(a) >= Number(b) ? `leads ${a}-${b}` : `trails ${a}-${b}`)),
+      allTimeSeries: series.w > series.l ? `${w} leads ${fmtRecord(series)}` : series.w < series.l ? `${w} trails ${fmtRecord(series)}` : `series tied ${fmtRecord(series)}`,
       seriesWinStreak: seriesStreak,
     };
   });
@@ -103,6 +103,7 @@ export function weekFacts(games, season, week) {
     streaks: streakNews,
     recordsSet,
     standings: wk[0].type === "regular" ? standings : null,
+    finalRegularWeek: wk[0].type === "regular" && week === Math.max(0, ...games.filter((g) => g.season === season - 1 && g.type === "regular").map((g) => g.week)),
   };
 }
 
@@ -118,7 +119,8 @@ export function writeRecap(f) {
     : `${f.topScore.team} goes off for ${f.topScore.score.toFixed(2)}`);
 
   const g = f.gameOfTheWeek;
-  out.push(
+  if (g.margin >= 5) out.push(`No real nail-biters this week. The closest game was ${g.winner} over ${g.loser}, ${g.winnerScore.toFixed(2)}–${g.loserScore.toFixed(2)}.`);
+  else out.push(
     pick([
       `The game of the week came down to the wire: ${g.winner} edged ${g.loser} ${g.winnerScore.toFixed(2)}–${g.loserScore.toFixed(2)}, a ${g.margin.toFixed(2)}-point margin.`,
       `If you only watched one matchup, it should've been ${g.winner} vs. ${g.loser}. ${g.winner} survived ${g.winnerScore.toFixed(2)}–${g.loserScore.toFixed(2)}.`,
@@ -156,7 +158,8 @@ export function writeRecap(f) {
 
   if (f.standings) {
     const s = f.standings;
-    out.push(`Standings: ${s[0].team} (${s[0].record}) sits on top. ${s[5] ? `${s[5].team} (${s[5].record}) holds the last playoff spot, with ${s[6]?.team} (${s[6]?.record}) right behind.` : ""}`);
+    if (f.finalRegularWeek) out.push(`That's a wrap on the regular season. ${s[0].team} (${s[0].record}) finishes on top, and the playoff field is set: ${s.slice(0, 6).map((x) => `${x.team} (${x.record})`).join(", ")}. ${s[6]?.team} just missed the cut.`);
+    else out.push(`Standings: ${s[0].team} (${s[0].record}) sits on top. ${s[5] ? `${s[5].team} (${s[5].record}) holds the last playoff spot, with ${s[6]?.team} (${s[6]?.record}) right behind.` : ""}`);
   }
   return { title, body: out.join("\n\n") };
 }

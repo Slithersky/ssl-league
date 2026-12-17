@@ -6519,585 +6519,630 @@
   "season": 2026,
   "week": 1,
   "type": "regular",
-  "team1": "Jeremy",
-  "team2": "Eric",
-  "score1": 164.46,
-  "score2": 101.98
+  "team1": "Sean",
+  "team2": "Danny",
+  "score1": 139.34,
+  "score2": 96.36
  },
  {
   "season": 2026,
   "week": 1,
   "type": "regular",
-  "team1": "Danny",
-  "team2": "Sean",
-  "score1": 96.36,
-  "score2": 139.34
+  "team1": "Ben",
+  "team2": "Bram",
+  "score1": 118.9,
+  "score2": 193.56
  },
  {
   "season": 2026,
   "week": 1,
   "type": "regular",
-  "team1": "Bram",
-  "team2": "Ben",
-  "score1": 193.56,
-  "score2": 118.9
+  "team1": "Eric",
+  "team2": "Jeremy",
+  "score1": 101.98,
+  "score2": 164.46
  },
  {
   "season": 2026,
   "week": 1,
   "type": "regular",
-  "team1": "Ryan",
-  "team2": "Simon",
-  "score1": 151.4,
-  "score2": 115.42
+  "team1": "Simon",
+  "team2": "Ryan",
+  "score1": 115.42,
+  "score2": 151.4
  },
  {
   "season": 2026,
   "week": 1,
   "type": "regular",
-  "team1": "Scott & Alex",
-  "team2": "Adam",
-  "score1": 100.26,
-  "score2": 127.28
+  "team1": "Adam",
+  "team2": "Scott & Alex",
+  "score1": 127.28,
+  "score2": 100.26
  },
  {
   "season": 2026,
   "week": 2,
   "type": "regular",
-  "team1": "Jeremy",
-  "team2": "Bram",
-  "score1": 95.34,
-  "score2": 68.4
+  "team1": "Bram",
+  "team2": "Jeremy",
+  "score1": 68.4,
+  "score2": 95.34
  },
  {
   "season": 2026,
   "week": 2,
   "type": "regular",
-  "team1": "Sean",
-  "team2": "Ryan",
-  "score1": 151.06,
-  "score2": 125.96
+  "team1": "Ryan",
+  "team2": "Sean",
+  "score1": 125.96,
+  "score2": 151.06
  },
  {
   "season": 2026,
   "week": 2,
   "type": "regular",
-  "team1": "Danny",
-  "team2": "Scott & Alex",
-  "score1": 115.88,
-  "score2": 121.56
+  "team1": "Scott & Alex",
+  "team2": "Danny",
+  "score1": 121.56,
+  "score2": 115.88
  },
  {
   "season": 2026,
   "week": 2,
   "type": "regular",
-  "team1": "Ben",
-  "team2": "Simon",
-  "score1": 130.2,
-  "score2": 140.94
+  "team1": "Simon",
+  "team2": "Ben",
+  "score1": 140.94,
+  "score2": 130.2
  },
  {
   "season": 2026,
   "week": 2,
   "type": "regular",
-  "team1": "Eric",
-  "team2": "Adam",
-  "score1": 111.88,
-  "score2": 124.7
+  "team1": "Adam",
+  "team2": "Eric",
+  "score1": 124.7,
+  "score2": 111.88
  },
  {
   "season": 2026,
   "week": 3,
   "type": "regular",
-  "team1": "Adam",
-  "team2": "Jeremy",
-  "score1": 117.4,
-  "score2": 144.46
+  "team1": "Ryan",
+  "team2": "Scott & Alex",
+  "score1": 128.28,
+  "score2": 80.72
  },
  {
   "season": 2026,
   "week": 3,
   "type": "regular",
-  "team1": "Scott & Alex",
-  "team2": "Ryan",
-  "score1": 80.72,
-  "score2": 128.28
+  "team1": "Bram",
+  "team2": "Simon",
+  "score1": 121.5,
+  "score2": 103.62
  },
  {
   "season": 2026,
   "week": 3,
   "type": "regular",
-  "team1": "Simon",
-  "team2": "Bram",
-  "score1": 103.62,
-  "score2": 121.5
+  "team1": "Jeremy",
+  "team2": "Adam",
+  "score1": 144.46,
+  "score2": 117.4
  },
  {
   "season": 2026,
   "week": 3,
   "type": "regular",
-  "team1": "Ben",
-  "team2": "Sean",
-  "score1": 131.62,
-  "score2": 148.72
+  "team1": "Sean",
+  "team2": "Ben",
+  "score1": 148.72,
+  "score2": 131.62
  },
  {
   "season": 2026,
   "week": 3,
   "type": "regular",
-  "team1": "Eric",
-  "team2": "Danny",
-  "score1": 161.24,
-  "score2": 107.36
- },
- {
-  "season": 2026,
-  "week": 4,
-  "type": "regular",
-  "team1": "Jeremy",
-  "team2": "Danny",
-  "score1": 140.46,
-  "score2": 122.52
- },
- {
-  "season": 2026,
-  "week": 4,
-  "type": "regular",
-  "team1": "Adam",
-  "team2": "Simon",
-  "score1": 88.54,
-  "score2": 115.4
- },
- {
-  "season": 2026,
-  "week": 4,
-  "type": "regular",
-  "team1": "Ryan",
-  "team2": "Ben",
-  "score1": 139.52,
-  "score2": 103.9
- },
- {
-  "season": 2026,
-  "week": 4,
-  "type": "regular",
-  "team1": "Scott & Alex",
-  "team2": "Eric",
-  "score1": 144.92,
-  "score2": 153.24
- },
- {
-  "season": 2026,
-  "week": 4,
-  "type": "regular",
-  "team1": "Bram",
-  "team2": "Sean",
-  "score1": 132.42,
-  "score2": 153.9
- },
- {
-  "season": 2026,
-  "week": 5,
-  "type": "regular",
-  "team1": "Jeremy",
-  "team2": "Scott & Alex",
-  "score1": 149.22,
-  "score2": 93.9
- },
- {
-  "season": 2026,
-  "week": 5,
-  "type": "regular",
-  "team1": "Eric",
-  "team2": "Ben",
-  "score1": 136.7,
-  "score2": 149.44
- },
- {
-  "season": 2026,
-  "week": 5,
-  "type": "regular",
-  "team1": "Sean",
-  "team2": "Simon",
-  "score1": 164.9,
-  "score2": 135.52
- },
- {
-  "season": 2026,
-  "week": 5,
-  "type": "regular",
   "team1": "Danny",
+  "team2": "Eric",
+  "score1": 107.36,
+  "score2": 161.24
+ },
+ {
+  "season": 2026,
+  "week": 4,
+  "type": "regular",
+  "team1": "Simon",
   "team2": "Adam",
-  "score1": 106.62,
-  "score2": 143.82
+  "score1": 115.4,
+  "score2": 88.54
  },
  {
   "season": 2026,
-  "week": 5,
-  "type": "regular",
-  "team1": "Bram",
-  "team2": "Ryan",
-  "score1": 151.54,
-  "score2": 135.78
- },
- {
-  "season": 2026,
-  "week": 6,
-  "type": "regular",
-  "team1": "Ryan",
-  "team2": "Jeremy",
-  "score1": 98.24,
-  "score2": 131.58
- },
- {
-  "season": 2026,
-  "week": 6,
-  "type": "regular",
-  "team1": "Bram",
-  "team2": "Danny",
-  "score1": 127.26,
-  "score2": 102.62
- },
- {
-  "season": 2026,
-  "week": 6,
-  "type": "regular",
-  "team1": "Simon",
-  "team2": "Scott & Alex",
-  "score1": 86.56,
-  "score2": 125.96
- },
- {
-  "season": 2026,
-  "week": 6,
-  "type": "regular",
-  "team1": "Ben",
-  "team2": "Adam",
-  "score1": 129.46,
-  "score2": 84.18
- },
- {
-  "season": 2026,
-  "week": 6,
-  "type": "regular",
-  "team1": "Sean",
-  "team2": "Eric",
-  "score1": 118.44,
-  "score2": 136.84
- },
- {
-  "season": 2026,
-  "week": 7,
-  "type": "regular",
-  "team1": "Jeremy",
-  "team2": "Simon",
-  "score1": 115.06,
-  "score2": 151.82
- },
- {
-  "season": 2026,
-  "week": 7,
-  "type": "regular",
-  "team1": "Danny",
-  "team2": "Ryan",
-  "score1": 102.4,
-  "score2": 67.2
- },
- {
-  "season": 2026,
-  "week": 7,
-  "type": "regular",
-  "team1": "Scott & Alex",
-  "team2": "Ben",
-  "score1": 162.72,
-  "score2": 92.74
- },
- {
-  "season": 2026,
-  "week": 7,
-  "type": "regular",
-  "team1": "Adam",
-  "team2": "Sean",
-  "score1": 94.14,
-  "score2": 109.74
- },
- {
-  "season": 2026,
-  "week": 7,
-  "type": "regular",
-  "team1": "Eric",
-  "team2": "Bram",
-  "score1": 169.18,
-  "score2": 132.5
- },
- {
-  "season": 2026,
-  "week": 8,
-  "type": "regular",
-  "team1": "Ben",
-  "team2": "Jeremy",
-  "score1": 129.5,
-  "score2": 135.72
- },
- {
-  "season": 2026,
-  "week": 8,
-  "type": "regular",
-  "team1": "Simon",
-  "team2": "Danny",
-  "score1": 98.32,
-  "score2": 120.68
- },
- {
-  "season": 2026,
-  "week": 8,
-  "type": "regular",
-  "team1": "Sean",
-  "team2": "Scott & Alex",
-  "score1": 118.08,
-  "score2": 95.4
- },
- {
-  "season": 2026,
-  "week": 8,
-  "type": "regular",
-  "team1": "Bram",
-  "team2": "Adam",
-  "score1": 79.8,
-  "score2": 157.4
- },
- {
-  "season": 2026,
-  "week": 8,
-  "type": "regular",
-  "team1": "Ryan",
-  "team2": "Eric",
-  "score1": 85.34,
-  "score2": 170.56
- },
- {
-  "season": 2026,
-  "week": 9,
-  "type": "regular",
-  "team1": "Eric",
-  "team2": "Jeremy",
-  "score1": 157.28,
-  "score2": 165.26
- },
- {
-  "season": 2026,
-  "week": 9,
-  "type": "regular",
-  "team1": "Danny",
-  "team2": "Ben",
-  "score1": 135.06,
-  "score2": 112.86
- },
- {
-  "season": 2026,
-  "week": 9,
-  "type": "regular",
-  "team1": "Simon",
-  "team2": "Sean",
-  "score1": 112.94,
-  "score2": 157.44
- },
- {
-  "season": 2026,
-  "week": 9,
-  "type": "regular",
-  "team1": "Ryan",
-  "team2": "Bram",
-  "score1": 98.18,
-  "score2": 113.76
- },
- {
-  "season": 2026,
-  "week": 9,
-  "type": "regular",
-  "team1": "Adam",
-  "team2": "Scott & Alex",
-  "score1": 104.74,
-  "score2": 101
- },
- {
-  "season": 2026,
-  "week": 10,
-  "type": "regular",
-  "team1": "Jeremy",
-  "team2": "Sean",
-  "score1": 132.58,
-  "score2": 157.8
- },
- {
-  "season": 2026,
-  "week": 10,
-  "type": "regular",
-  "team1": "Ben",
-  "team2": "Bram",
-  "score1": 87.04,
-  "score2": 108.8
- },
- {
-  "season": 2026,
-  "week": 10,
-  "type": "regular",
-  "team1": "Scott & Alex",
-  "team2": "Danny",
-  "score1": 117.8,
-  "score2": 131.28
- },
- {
-  "season": 2026,
-  "week": 10,
-  "type": "regular",
-  "team1": "Simon",
-  "team2": "Ryan",
-  "score1": 106.6,
-  "score2": 116.96
- },
- {
-  "season": 2026,
-  "week": 10,
-  "type": "regular",
-  "team1": "Adam",
-  "team2": "Eric",
-  "score1": 164.74,
-  "score2": 200
- },
- {
-  "season": 2026,
-  "week": 11,
-  "type": "regular",
-  "team1": "Jeremy",
-  "team2": "Adam",
-  "score1": 134.18,
-  "score2": 139.4
- },
- {
-  "season": 2026,
-  "week": 11,
-  "type": "regular",
-  "team1": "Scott & Alex",
-  "team2": "Bram",
-  "score1": 115.32,
-  "score2": 107.82
- },
- {
-  "season": 2026,
-  "week": 11,
-  "type": "regular",
-  "team1": "Ryan",
-  "team2": "Sean",
-  "score1": 125.46,
-  "score2": 116.16
- },
- {
-  "season": 2026,
-  "week": 11,
-  "type": "regular",
-  "team1": "Simon",
-  "team2": "Ben",
-  "score1": 135.86,
-  "score2": 78.12
- },
- {
-  "season": 2026,
-  "week": 11,
-  "type": "regular",
-  "team1": "Danny",
-  "team2": "Eric",
-  "score1": 142.64,
-  "score2": 148.36
- },
- {
-  "season": 2026,
-  "week": 12,
-  "type": "regular",
-  "team1": "Danny",
-  "team2": "Jeremy",
-  "score1": 108.34,
-  "score2": 120.44
- },
- {
-  "season": 2026,
-  "week": 12,
-  "type": "regular",
-  "team1": "Adam",
-  "team2": "Ryan",
-  "score1": 122.76,
-  "score2": 116.26
- },
- {
-  "season": 2026,
-  "week": 12,
-  "type": "regular",
-  "team1": "Bram",
-  "team2": "Simon",
-  "score1": 161.62,
-  "score2": 190.16
- },
- {
-  "season": 2026,
-  "week": 12,
-  "type": "regular",
-  "team1": "Eric",
-  "team2": "Scott & Alex",
-  "score1": 135.88,
-  "score2": 135.74
- },
- {
-  "season": 2026,
-  "week": 12,
-  "type": "regular",
-  "team1": "Sean",
-  "team2": "Ben",
-  "score1": 162.26,
-  "score2": 90.46
- },
- {
-  "season": 2026,
-  "week": 13,
-  "type": "regular",
-  "team1": "Scott & Alex",
-  "team2": "Jeremy",
-  "score1": 105.46,
-  "score2": 125.92
- },
- {
-  "season": 2026,
-  "week": 13,
-  "type": "regular",
-  "team1": "Eric",
-  "team2": "Simon",
-  "score1": 112.72,
-  "score2": 109.9
- },
- {
-  "season": 2026,
-  "week": 13,
+  "week": 4,
   "type": "regular",
   "team1": "Ben",
   "team2": "Ryan",
-  "score1": 150,
-  "score2": 66.7
+  "score1": 103.9,
+  "score2": 139.52
  },
  {
   "season": 2026,
-  "week": 13,
+  "week": 4,
   "type": "regular",
-  "team1": "Adam",
-  "team2": "Danny",
-  "score1": 149.24,
-  "score2": 112.98
+  "team1": "Eric",
+  "team2": "Scott & Alex",
+  "score1": 153.24,
+  "score2": 144.92
  },
  {
   "season": 2026,
-  "week": 13,
+  "week": 4,
   "type": "regular",
   "team1": "Sean",
   "team2": "Bram",
-  "score1": 124.75,
-  "score2": 91.32
+  "score1": 153.9,
+  "score2": 132.42
+ },
+ {
+  "season": 2026,
+  "week": 4,
+  "type": "regular",
+  "team1": "Danny",
+  "team2": "Jeremy",
+  "score1": 122.52,
+  "score2": 140.46
+ },
+ {
+  "season": 2026,
+  "week": 5,
+  "type": "regular",
+  "team1": "Ben",
+  "team2": "Eric",
+  "score1": 149.44,
+  "score2": 136.7
+ },
+ {
+  "season": 2026,
+  "week": 5,
+  "type": "regular",
+  "team1": "Simon",
+  "team2": "Sean",
+  "score1": 135.52,
+  "score2": 164.9
+ },
+ {
+  "season": 2026,
+  "week": 5,
+  "type": "regular",
+  "team1": "Adam",
+  "team2": "Danny",
+  "score1": 143.82,
+  "score2": 106.62
+ },
+ {
+  "season": 2026,
+  "week": 5,
+  "type": "regular",
+  "team1": "Ryan",
+  "team2": "Bram",
+  "score1": 135.78,
+  "score2": 151.54
+ },
+ {
+  "season": 2026,
+  "week": 5,
+  "type": "regular",
+  "team1": "Scott & Alex",
+  "team2": "Jeremy",
+  "score1": 93.9,
+  "score2": 149.22
+ },
+ {
+  "season": 2026,
+  "week": 6,
+  "type": "regular",
+  "team1": "Danny",
+  "team2": "Bram",
+  "score1": 102.62,
+  "score2": 127.26
+ },
+ {
+  "season": 2026,
+  "week": 6,
+  "type": "regular",
+  "team1": "Jeremy",
+  "team2": "Ryan",
+  "score1": 131.58,
+  "score2": 98.24
+ },
+ {
+  "season": 2026,
+  "week": 6,
+  "type": "regular",
+  "team1": "Scott & Alex",
+  "team2": "Simon",
+  "score1": 125.96,
+  "score2": 86.56
+ },
+ {
+  "season": 2026,
+  "week": 6,
+  "type": "regular",
+  "team1": "Adam",
+  "team2": "Ben",
+  "score1": 84.18,
+  "score2": 129.46
+ },
+ {
+  "season": 2026,
+  "week": 6,
+  "type": "regular",
+  "team1": "Eric",
+  "team2": "Sean",
+  "score1": 136.84,
+  "score2": 118.44
+ },
+ {
+  "season": 2026,
+  "week": 7,
+  "type": "regular",
+  "team1": "Ryan",
+  "team2": "Danny",
+  "score1": 67.2,
+  "score2": 102.4
+ },
+ {
+  "season": 2026,
+  "week": 7,
+  "type": "regular",
+  "team1": "Simon",
+  "team2": "Jeremy",
+  "score1": 151.82,
+  "score2": 115.06
+ },
+ {
+  "season": 2026,
+  "week": 7,
+  "type": "regular",
+  "team1": "Ben",
+  "team2": "Scott & Alex",
+  "score1": 92.74,
+  "score2": 162.72
+ },
+ {
+  "season": 2026,
+  "week": 7,
+  "type": "regular",
+  "team1": "Sean",
+  "team2": "Adam",
+  "score1": 109.74,
+  "score2": 94.14
+ },
+ {
+  "season": 2026,
+  "week": 7,
+  "type": "regular",
+  "team1": "Bram",
+  "team2": "Eric",
+  "score1": 132.5,
+  "score2": 169.18
+ },
+ {
+  "season": 2026,
+  "week": 8,
+  "type": "regular",
+  "team1": "Danny",
+  "team2": "Simon",
+  "score1": 120.68,
+  "score2": 98.32
+ },
+ {
+  "season": 2026,
+  "week": 8,
+  "type": "regular",
+  "team1": "Jeremy",
+  "team2": "Ben",
+  "score1": 135.72,
+  "score2": 129.5
+ },
+ {
+  "season": 2026,
+  "week": 8,
+  "type": "regular",
+  "team1": "Scott & Alex",
+  "team2": "Sean",
+  "score1": 95.4,
+  "score2": 118.08
+ },
+ {
+  "season": 2026,
+  "week": 8,
+  "type": "regular",
+  "team1": "Adam",
+  "team2": "Bram",
+  "score1": 157.4,
+  "score2": 79.8
+ },
+ {
+  "season": 2026,
+  "week": 8,
+  "type": "regular",
+  "team1": "Eric",
+  "team2": "Ryan",
+  "score1": 170.56,
+  "score2": 85.34
+ },
+ {
+  "season": 2026,
+  "week": 9,
+  "type": "regular",
+  "team1": "Ben",
+  "team2": "Danny",
+  "score1": 112.86,
+  "score2": 135.06
+ },
+ {
+  "season": 2026,
+  "week": 9,
+  "type": "regular",
+  "team1": "Sean",
+  "team2": "Simon",
+  "score1": 157.44,
+  "score2": 112.94
+ },
+ {
+  "season": 2026,
+  "week": 9,
+  "type": "regular",
+  "team1": "Jeremy",
+  "team2": "Eric",
+  "score1": 165.26,
+  "score2": 157.28
+ },
+ {
+  "season": 2026,
+  "week": 9,
+  "type": "regular",
+  "team1": "Bram",
+  "team2": "Ryan",
+  "score1": 113.76,
+  "score2": 98.18
+ },
+ {
+  "season": 2026,
+  "week": 9,
+  "type": "regular",
+  "team1": "Scott & Alex",
+  "team2": "Adam",
+  "score1": 101,
+  "score2": 104.74
+ },
+ {
+  "season": 2026,
+  "week": 10,
+  "type": "regular",
+  "team1": "Sean",
+  "team2": "Jeremy",
+  "score1": 157.8,
+  "score2": 132.58
+ },
+ {
+  "season": 2026,
+  "week": 10,
+  "type": "regular",
+  "team1": "Bram",
+  "team2": "Ben",
+  "score1": 108.8,
+  "score2": 87.04
+ },
+ {
+  "season": 2026,
+  "week": 10,
+  "type": "regular",
+  "team1": "Danny",
+  "team2": "Scott & Alex",
+  "score1": 131.28,
+  "score2": 117.8
+ },
+ {
+  "season": 2026,
+  "week": 10,
+  "type": "regular",
+  "team1": "Ryan",
+  "team2": "Simon",
+  "score1": 116.96,
+  "score2": 106.6
+ },
+ {
+  "season": 2026,
+  "week": 10,
+  "type": "regular",
+  "team1": "Eric",
+  "team2": "Adam",
+  "score1": 200,
+  "score2": 164.74
+ },
+ {
+  "season": 2026,
+  "week": 11,
+  "type": "regular",
+  "team1": "Bram",
+  "team2": "Scott & Alex",
+  "score1": 107.82,
+  "score2": 115.32
+ },
+ {
+  "season": 2026,
+  "week": 11,
+  "type": "regular",
+  "team1": "Sean",
+  "team2": "Ryan",
+  "score1": 116.16,
+  "score2": 125.46
+ },
+ {
+  "season": 2026,
+  "week": 11,
+  "type": "regular",
+  "team1": "Adam",
+  "team2": "Jeremy",
+  "score1": 139.4,
+  "score2": 134.18
+ },
+ {
+  "season": 2026,
+  "week": 11,
+  "type": "regular",
+  "team1": "Ben",
+  "team2": "Simon",
+  "score1": 78.12,
+  "score2": 135.86
+ },
+ {
+  "season": 2026,
+  "week": 11,
+  "type": "regular",
+  "team1": "Eric",
+  "team2": "Danny",
+  "score1": 148.36,
+  "score2": 142.64
+ },
+ {
+  "season": 2026,
+  "week": 12,
+  "type": "regular",
+  "team1": "Ryan",
+  "team2": "Adam",
+  "score1": 116.26,
+  "score2": 122.76
+ },
+ {
+  "season": 2026,
+  "week": 12,
+  "type": "regular",
+  "team1": "Simon",
+  "team2": "Bram",
+  "score1": 190.16,
+  "score2": 161.62
+ },
+ {
+  "season": 2026,
+  "week": 12,
+  "type": "regular",
+  "team1": "Scott & Alex",
+  "team2": "Eric",
+  "score1": 135.74,
+  "score2": 135.88
+ },
+ {
+  "season": 2026,
+  "week": 12,
+  "type": "regular",
+  "team1": "Ben",
+  "team2": "Sean",
+  "score1": 90.46,
+  "score2": 162.26
+ },
+ {
+  "season": 2026,
+  "week": 12,
+  "type": "regular",
+  "team1": "Jeremy",
+  "team2": "Danny",
+  "score1": 120.44,
+  "score2": 108.34
+ },
+ {
+  "season": 2026,
+  "week": 13,
+  "type": "regular",
+  "team1": "Simon",
+  "team2": "Eric",
+  "score1": 109.9,
+  "score2": 112.72
+ },
+ {
+  "season": 2026,
+  "week": 13,
+  "type": "regular",
+  "team1": "Ryan",
+  "team2": "Ben",
+  "score1": 66.7,
+  "score2": 150
+ },
+ {
+  "season": 2026,
+  "week": 13,
+  "type": "regular",
+  "team1": "Danny",
+  "team2": "Adam",
+  "score1": 112.98,
+  "score2": 149.24
+ },
+ {
+  "season": 2026,
+  "week": 13,
+  "type": "regular",
+  "team1": "Bram",
+  "team2": "Sean",
+  "score1": 91.32,
+  "score2": 124.74
+ },
+ {
+  "season": 2026,
+  "week": 13,
+  "type": "regular",
+  "team1": "Jeremy",
+  "team2": "Scott & Alex",
+  "score1": 125.92,
+  "score2": 105.46
+ },
+ {
+  "season": 2026,
+  "week": 14,
+  "type": "regular",
+  "team1": "Danny",
+  "team2": "Sean",
+  "score1": 131.56,
+  "score2": 161.64
+ },
+ {
+  "season": 2026,
+  "week": 14,
+  "type": "regular",
+  "team1": "Jeremy",
+  "team2": "Bram",
+  "score1": 102.68,
+  "score2": 129.44
+ },
+ {
+  "season": 2026,
+  "week": 14,
+  "type": "regular",
+  "team1": "Scott & Alex",
+  "team2": "Ryan",
+  "score1": 139.64,
+  "score2": 127.94
+ },
+ {
+  "season": 2026,
+  "week": 14,
+  "type": "regular",
+  "team1": "Adam",
+  "team2": "Simon",
+  "score1": 81.54,
+  "score2": 131.8
+ },
+ {
+  "season": 2026,
+  "week": 14,
+  "type": "regular",
+  "team1": "Eric",
+  "team2": "Ben",
+  "score1": 140.12,
+  "score2": 163.3
  }
 ]

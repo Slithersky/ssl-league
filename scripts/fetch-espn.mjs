@@ -25,9 +25,17 @@ async function espn(views) {
   const url =
     `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${season}` +
     `/segments/0/leagues/${LEAGUE_ID}?` + views.map((v) => `view=${v}`).join("&");
-  const { ESPN_S2, ESPN_SWID } = process.env;
-  if (!ESPN_S2 || !ESPN_SWID) throw new Error("Missing ESPN_S2 / ESPN_SWID env vars (league is private).");
-  const res = await fetch(url, { headers: { Cookie: `espn_s2=${ESPN_S2}; SWID=${ESPN_SWID}` } });
+  // Clean up pasted values: strip spaces, tabs, line breaks, quotes and any other invisible characters.
+  const clean = (v = "") => v.replace(/[^\x21-\x7E]/g, "").replace(/^["']+|["']+$/g, "").replace(/;$/, "");
+  const s2 = clean(process.env.ESPN_S2);
+  let swid = clean(process.env.ESPN_SWID);
+  if (!s2 || !swid) throw new Error("Missing ESPN_S2 / ESPN_SWID (league is private). Re-run the two `read -rs` lines.");
+  if (!swid.startsWith("{")) swid = `{${swid}}`; // braces sometimes get left off when copying
+  const problems = [];
+  if (!/^\{[0-9A-F-]{36}\}$/i.test(swid)) problems.push(`SWID should look like {XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX} (38 characters) — yours is ${swid.length} characters`);
+  if (s2.length < 100) problems.push(`espn_s2 should be a few hundred characters long — yours is ${s2.length}. It may not have copied in full`);
+  if (problems.length) throw new Error("Cookie values look wrong:\n  - " + problems.join("\n  - "));
+  const res = await fetch(url, { headers: { Cookie: `espn_s2=${s2}; SWID=${swid}` } });
   if (!res.ok) throw new Error(`ESPN returned ${res.status}. If 401, the cookies have expired — grab fresh ones.`);
   return res.json();
 }
