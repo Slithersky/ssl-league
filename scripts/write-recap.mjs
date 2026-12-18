@@ -1,11 +1,12 @@
 // Writes data/recaps/<season>-w<week>.json for the latest week (or: node scripts/write-recap.mjs 2026 13).
 // With ANTHROPIC_API_KEY set, Claude writes the narrative from the facts; otherwise the built-in writer does.
 import fs from "node:fs";
+import { applyOverrides } from "./overrides.mjs";
 const cfg = JSON.parse(fs.readFileSync("league.config.json", "utf8"));
 globalThis.LEAGUE = { config: cfg }; // recap.js reads the league name from here
 const { weekFacts, writeRecap, latestWeek } = await import("../src/recap.js");
 
-const games = JSON.parse(fs.readFileSync("data/games.json", "utf8"));
+const games = applyOverrides(JSON.parse(fs.readFileSync("data/games.json", "utf8")), cfg);
 const [s, w] = process.argv.slice(2).map(Number);
 const { season, week } = s && w ? { season: s, week: w } : latestWeek(games);
 const out = `data/recaps/${season}-w${String(week).padStart(2, "0")}.json`;

@@ -1,5 +1,5 @@
 {
-  "_comment": "ESPN teamId → the name used in the league history. Re-check with: node scripts/fetch-espn.mjs --discover",
+  "_comment": "ESPN teamId \u2192 the name used in the league history. Re-check with: node scripts/fetch-espn.mjs --discover",
   "byTeamId": {
     "1": "Danny",
     "2": "Ben",
@@ -12,5 +12,36 @@
     "9": "Simon",
     "10": "Sean"
   },
-  "overrides": {}
+  "overrides": {
+    "2017": {
+      "5": "Alex",
+      "7": "Michael"
+    },
+    "2018": {
+      "5": "Alex",
+      "7": "Scott"
+    },
+    "2019": {
+      "5": "Alex"
+    },
+    "2020": {
+      "5": "Alex"
+    },
+    "2021": {
+      "5": "Alex"
+    },
+    "2022": {
+      "5": "Alex"
+    },
+    "2023": {
+      "5": "Alex"
+    },
+    "2024": {
+      "5": "Alex"
+    },
+    "2025": {
+      "5": "Alex"
+    }
+  },
+  "_comment2": "overrides: seasons before the 2026 co-manager pairing, team 5 was Alex alone; team 7 was Michael (2017) and Scott (2018)."
 }

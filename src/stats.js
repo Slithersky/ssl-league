@@ -8,7 +8,8 @@ const pct = (w, l, t) => (w + l + t ? (w + t / 2) / (w + l + t) : null);
 export function teamRows(games) {
   const rows = [];
   for (const g of games) {
-    const res = g.score1 > g.score2 ? ["W", "L"] : g.score1 < g.score2 ? ["L", "W"] : ["T", "T"];
+    // g.ruledWinner: a league ruling can decide a game differently from the scoreboard
+    const res = g.ruledWinner ? (g.ruledWinner === g.team1 ? ["W", "L"] : ["L", "W"]) : g.score1 > g.score2 ? ["W", "L"] : g.score1 < g.score2 ? ["L", "W"] : ["T", "T"];
     rows.push({ ...g, team: g.team1, opp: g.team2, pf: g.score1, pa: g.score2, result: res[0], finish: g.finish1 });
     rows.push({ ...g, team: g.team2, opp: g.team1, pf: g.score2, pa: g.score1, result: res[1], finish: g.finish2 });
   }
@@ -25,6 +26,16 @@ export function record(rows) {
   return { w, l, t, pct: pct(w, l, t), pf: round2(pf), pa: round2(pa), pfAvg: n ? round2(pf / n) : null, paAvg: n ? round2(pa / n) : null, games: n };
 }
 
+// Some leagues add a weekly "vs. median" game (beat the league median = a win) to every team's record from a given season.
+let MEDIAN_SINCE = null;
+export function setMedianGame(since) { MEDIAN_SINCE = since ?? null; }
+export const medianCounts = (season) => MEDIAN_SINCE != null && season >= MEDIAN_SINCE;
+// A team's official record for a season: head-to-head plus the median game where the league uses one.
+export function officialRecord(h2h, med, season) {
+  if (!medianCounts(season) || !med) return h2h;
+  const w = h2h.w + med.w, l = h2h.l + med.l, t = h2h.t, g = w + l + t;
+  return { ...h2h, w, l, t, games: g, pct: g ? (w + 0.5 * t) / g : 0 };
+}
 export const fmtRecord = (r) => `${r.w}-${r.l}${r.t ? "-" + r.t : ""}`;
 
 export function seasons(games) {
@@ -124,12 +135,13 @@ export function seasonStandings(games, season) {
     .map((team) => ({
       team,
       reg: record(reg.filter((r) => r.team === team)),
+      official: officialRecord(record(reg.filter((r) => r.team === team)), med[team], season),
       playoffs: record(po.filter((r) => r.team === team)),
       vsLeague: med[team],
       allPlay: ap[team],
       finish: fin[team] ?? null,
     }))
-    .sort((a, b) => (a.finish ?? 99) - (b.finish ?? 99) || b.reg.pct - a.reg.pct || b.reg.pf - a.reg.pf);
+    .sort((a, b) => (a.finish ?? 99) - (b.finish ?? 99) || b.official.pct - a.official.pct || b.reg.pf - a.reg.pf);
 }
 
 // Prestige Power Rankings — same formula as the sheet:
@@ -211,9 +223,12 @@ export function teamProfile(games, team) {
   const yrs = [...new Set(rows.map((r) => r.season))];
   const perSeason = yrs.map((y) => {
     const s = rows.filter((r) => r.season === y);
+    const regRec = record(s.filter((r) => r.type === "regular"));
+    const med = medianCounts(y) ? medianRecord(teamRows(games.filter((g) => g.season === y && g.type === "regular")))[s.find((r) => r.asTeam)?.asTeam ?? team] : null;
     return {
       season: y,
-      reg: record(s.filter((r) => r.type === "regular")),
+      reg: regRec,
+      official: officialRecord(regRec, med, y),
       playoffs: record(s.filter((r) => r.type === "playoff")),
       madePlayoffs: s.some((r) => r.type === "playoff"),
       finish: personFinishes(games, y)[team] ?? null,
@@ -253,7 +268,7 @@ export function teamProfile(games, team) {
 // Record book: top-N lists for a game type ("regular" or "playoff").
 export function recordBook(games, type, n = 10, team = null) {
   const gs = games.filter((g) => g.type === type && (!team || isPerson(g.team1, team) || isPerson(g.team2, team))).map((g) => {
-    const win = g.score1 >= g.score2;
+    const win = g.ruledWinner ? g.ruledWinner === g.team1 : g.score1 >= g.score2;
     return {
       ...g,
       winner: win ? g.team1 : g.team2, loser: win ? g.team2 : g.team1,

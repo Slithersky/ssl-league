@@ -5,6 +5,18 @@
   "leagueId": "1864272",
   "firstSeasonGuess": 2017,
   "footer": "The official record of every game since 2017. All results are final and not up for discussion.",
-  "weeklyWinner": { "enabled": false },
-  "sharedTeams": { "Scott & Alex": ["Scott", "Alex"] }
+  "weeklyWinner": {
+    "enabled": false
+  },
+  "sharedTeams": {
+    "Scott & Alex": [
+      "Scott",
+      "Alex"
+    ]
+  },
+  "teamNameOverrides": {
+    "2019": {
+      "Jeremy": "James Tiberius Kirk"
+    }
+  }
 }

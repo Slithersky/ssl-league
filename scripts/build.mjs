@@ -1,9 +1,12 @@
 // Builds docs/index.html: one self-contained page (data + code inlined), ready for GitHub Pages.
 import fs from "node:fs";
+import { applyOverrides } from "./overrides.mjs";
 
 const cfg = JSON.parse(fs.readFileSync("league.config.json", "utf8"));
 const sample = process.argv.includes("--sample"); // preview with made-up data, written to preview/ (never docs/)
-const games = JSON.parse(fs.readFileSync(sample ? "data/sample-games.json" : "data/games.json", "utf8"));
+const games = applyOverrides(JSON.parse(fs.readFileSync(sample ? "data/sample-games.json" : "data/games.json", "utf8")), cfg);
+const teamNames = !sample && fs.existsSync("data/teamnames.json") ? JSON.parse(fs.readFileSync("data/teamnames.json", "utf8")) : {}; // team name each manager used each season
+for (const [yr, m] of Object.entries(cfg.teamNameOverrides ?? {})) teamNames[yr] = { ...(teamNames[yr] ?? {}), ...m }; // hand-corrected names that a re-pull must not undo
 if (!games.length) { console.error("data/games.json is empty. Run: node scripts/fetch-espn.mjs --all"); process.exit(1); }
 const recaps = {};
 if (fs.existsSync("data/recaps"))
@@ -31,7 +34,7 @@ const html = fs.readFileSync("src/index.html", "utf8")
   .replaceAll("{{SINCE}}", () => String(since)).replaceAll("{{FOOTER}}", () => cfg.footer)
   .replace("<!--THEME-->", () => (cfg.theme ? `<style>:root{${Object.entries(cfg.theme.vars ?? {}).map(([k, v]) => `--${k}:${v}`).join(";")}}${cfg.theme.css ?? ""}</style>` : ""))
   .replace("<!--NAV_WEEKLY-->", () => (ww ? `<a href="#weekly">${cfg.weeklyWinner.label ?? "Weekly winners"}s</a>` : ""))
-  .replace("<!--DATA-->", () => `<script>window.LEAGUE={config:${json({ ...cfg, since })},games:${json(games)},recaps:${json(recaps)}};</script>`)
+  .replace("<!--DATA-->", () => `<script>window.LEAGUE={config:${json({ ...cfg, since })},games:${json(games)},teamNames:${json(teamNames)},recaps:${json(recaps)}};</script>`)
   .replace("<!--APP-->", () => `<script type="module">{\nconst { games, recaps = {} } = window.LEAGUE;\n${stats}\n${S_shim}\n${recap}\n${app}\n}</script>`);
 
 const banner = '<div style="background:#f0b400;color:#222;text-align:center;padding:6px 10px;font:600 13px Inter,sans-serif">Preview with made-up teams and scores. Real history loads once the ESPN pull is run.</div>';

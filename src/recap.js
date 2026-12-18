@@ -1,8 +1,9 @@
 // Weekly recap: finds the storylines in a week, then writes them up.
 // weekFacts() is the data; writeRecap() is the built-in (no-AI) writer.
-import { teamRows, record, fmtRecord, recordBook, headToHead, round2, nTeamsIn, playoffSize } from "./stats.js";
+import { teamRows, record, fmtRecord, recordBook, headToHead, round2, nTeamsIn, playoffSize, medianRecord, officialRecord, setMedianGame } from "./stats.js";
 
 const SHORT = globalThis.LEAGUE?.config?.short ?? "league";
+setMedianGame(globalThis.LEAGUE?.config?.medianGame?.since);
 const SK = globalThis.LEAGUE?.config?.sacko?.bare ?? "Sacko"; // what this league calls its last-place award
 const before = (games, season, week) => games.filter((g) => g.season < season || (g.season === season && g.week < week));
 const through = (games, season, week) => games.filter((g) => g.season < season || (g.season === season && g.week <= week));
@@ -29,13 +30,14 @@ export function weekFacts(games, season, week) {
   const prior = before(games, season, week);
   const after = through(games, season, week);
   const seasonPrior = teamRows(prior.filter((g) => g.season === season && g.type === "regular"));
-  const priorRec = (t) => record(seasonPrior.filter((r) => r.team === t));
+  const priorMed = medianRecord(seasonPrior);
+  const priorRec = (t) => officialRecord(record(seasonPrior.filter((r) => r.team === t)), priorMed[t], season);
 
   const scores = wk.flatMap((g) => [g.score1, g.score2]).sort((a, b) => a - b);
   const median = (scores[Math.floor((scores.length - 1) / 2)] + scores[Math.ceil((scores.length - 1) / 2)]) / 2;
 
   const matchups = wk.map((g) => {
-    const t1Won = g.score1 >= g.score2;
+    const t1Won = g.ruledWinner ? g.ruledWinner === g.team1 : g.score1 >= g.score2;
     const [w, l, ws, ls] = t1Won ? [g.team1, g.team2, g.score1, g.score2] : [g.team2, g.team1, g.score2, g.score1];
     const margin = round2(ws - ls);
     const wPre = priorRec(w), lPre = priorRec(l);
@@ -104,8 +106,9 @@ export function weekFacts(games, season, week) {
 
   // Standings after this week
   const seasonRows = teamRows(after.filter((g) => g.season === season && g.type === "regular"));
+  const seasonMed = medianRecord(seasonRows);
   const standings = [...new Set(seasonRows.map((r) => r.team))]
-    .map((t) => ({ team: t, ...record(seasonRows.filter((r) => r.team === t)) }))
+    .map((t) => ({ team: t, ...officialRecord(record(seasonRows.filter((r) => r.team === t)), seasonMed[t], season), pf: record(seasonRows.filter((r) => r.team === t)).pf }))
     .sort((a, b) => b.pct - a.pct || b.pf - a.pf)
     .map((s, i) => ({ rank: i + 1, team: s.team, record: fmtRecord(s), pf: s.pf }));
 
@@ -121,7 +124,7 @@ export function weekFacts(games, season, week) {
   for (const m of matchups) {
     const earlier = prior.filter((g) => g.season === season && [g.team1, g.team2].includes(m.winner) && [g.team1, g.team2].includes(m.loser)).at(-1);
     if (earlier) {
-      const ew = earlier.score1 >= earlier.score2 ? earlier.team1 : earlier.team2;
+      const ew = earlier.ruledWinner ? earlier.ruledWinner : earlier.score1 >= earlier.score2 ? earlier.team1 : earlier.team2;
       m.earlierWinner = ew;
       m.earlierWeek = earlier.week;
       m.earlierMeetingThisSeason = `Week ${earlier.week}: ${ew} won ${Math.max(earlier.score1, earlier.score2).toFixed(2)}–${Math.min(earlier.score1, earlier.score2).toFixed(2)}`;
