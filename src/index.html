@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSL league history</title>
-<meta name="claude:search" content="A fantasy football league history site with weekly recaps, season standings, team profiles, head-to-head records, an all-time record book and prestige power rankings. Red championship banners across the top, sports-almanac styling with condensed headlines. Similar to a league almanac or a fantasy football stats hub.">
+<title>Super Serious League</title>
+<meta name="claude:search" content="The official history site of a fantasy football league: weekly recaps, standings, team pages, head-to-head records, an all-time record book, luck, season rankings and Elo ratings. Styled like a self-important sports institution, with a football-field green header with yard lines, a varsity crest and gold championship pennants. Similar to a league almanac or fantasy football stats hub.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Graduate&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#111214);--card:light-dark(#fff,#1b1c1f);--ink:light-dark(#141414,#ecebe8);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e4e2dd,#2c2d31);--red:#b3001b;--red2:light-dark(#b3001b,#ff4d5e);--gold:#f0b400;--pos:light-dark(#0f7a3a,#4fd08a);--neg:light-dark(#b3001b,#ff6b78)}
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#0d1310);--card:light-dark(#fff,#151d18);--ink:light-dark(#121614,#e9ede9);--mut:light-dark(#66706a,#97a39b);--line:light-dark(#e2e6e1,#26302a);--turf:#0f5a35;--turf2:#0c4a2b;--red:#0f5a35;--red2:light-dark(#0f6b3e,#5fd394);--gold:#f0b400;--chalk:#f4f1e8;--pos:light-dark(#0f7a3a,#4fd08a);--neg:light-dark(#b3001b,#ff6b78)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0 0 .5em}
-h1{font-size:clamp(34px,6vw,52px)}h3{font-size:22px}
+h1{font:400 clamp(30px,5vw,46px)/1.05 Graduate,"Barlow Condensed",serif;letter-spacing:.5px;color:var(--red2)}h3{font-size:22px}
 a{color:var(--red2);text-decoration:none}a:hover{text-decoration:underline}
 .muted{color:var(--mut)}.small{font-size:13px}.pos{color:var(--pos)}.neg{color:var(--neg)}
 pre,.scroll{overflow-x:auto}
@@ -22,17 +22,25 @@ pre,.scroll{overflow-x:auto}
 </head>
 <body>
 <style>
-header{background:var(--red);color:#fff}
-.top{max-width:1240px;margin:auto;padding:22px 20px 0;display:flex;flex-wrap:wrap;align-items:end;gap:6px 18px}
-.top h1{font-size:clamp(40px,7vw,64px);margin:0;letter-spacing:.5px}.top h1 a{color:#fff;text-decoration:none}
-.top p{margin:0 0 10px;opacity:.85;font-size:14px}
-nav{max-width:1240px;margin:auto;padding:10px 12px 0;display:flex;gap:2px;overflow-x:auto}
-nav a{flex:none;color:#fff;opacity:.8;padding:10px 12px 12px;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:4px solid transparent}
-nav a:hover{opacity:1;text-decoration:none}nav a.on{opacity:1;border-color:var(--gold)}
+header{color:var(--chalk);background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(255,255,255,.16) 118px 120px),repeating-linear-gradient(90deg,var(--turf) 0 120px,var(--turf2) 120px 240px);border-bottom:4px solid var(--gold)}
+.top{max-width:1240px;margin:auto;padding:22px 20px 4px;display:flex;align-items:center;gap:16px}
+.crest{flex:none;display:block;width:74px;height:84px}.crest svg{width:100%;height:100%;display:block}
+.wordmark{margin:0;font:400 clamp(26px,4.6vw,46px)/1 Graduate,serif;color:var(--chalk);letter-spacing:1px;text-shadow:0 2px 0 rgba(0,0,0,.25)}.wordmark a{color:inherit;text-decoration:none!important}
+.top p{margin:8px 0 0;font-size:14px;color:#cfe3d6;letter-spacing:.3px}
+nav{max-width:1240px;margin:auto;padding:8px 12px 0;display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:var(--chalk);opacity:.78;padding:10px 12px 12px;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:4px solid transparent;margin-bottom:-4px}
+nav a:hover{opacity:1;text-decoration:none}nav a.on{opacity:1;border-color:var(--chalk)}
+@media(max-width:600px){.crest{width:56px;height:64px}.top{gap:12px;padding-top:16px}}
 </style>
 <header>
-  <div class="top"><h1><a href="#home">SSL</a></h1><p>League history since 2017 · <span id="updated"></span></p></div>
-  <nav><a href="#home">Home</a><a href="#recaps">Recaps</a><a href="#standings">Standings</a><a href="#team">Teams</a><a href="#h2h">Head-to-head</a><a href="#records">Record book</a><a href="#luck">Luck</a><a href="#hof">Hall of Fame</a><a href="#shame">Hall of Shame</a><a href="#prestige">Prestige</a></nav>
+  <div class="top">
+    <a class="crest" href="#home" aria-label="Home">
+      <svg viewBox="0 0 74 84" aria-hidden="true"><path d="M37 2 70 12v30c0 20-14 33-33 40C18 75 4 62 4 42V12Z" fill="#0b3f25" stroke="#f0b400" stroke-width="3"/><path d="M37 9 63 17v25c0 16-11 27-26 33C22 69 11 58 11 42V17Z" fill="none" stroke="#f4f1e8" stroke-opacity=".5" stroke-width="1"/>
+        <text x="37" y="46" text-anchor="middle" font-family="Graduate,serif" font-size="21" fill="#f4f1e8">SSL</text><text x="37" y="61" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" font-weight="600" letter-spacing="1" fill="#f0b400">EST. 2017</text></svg>
+    </a>
+    <div><h1 class="wordmark"><a href="#home">Super Serious League</a></h1><p>The official record since 2017 · <span id="updated"></span></p></div>
+  </div>
+  <nav><a href="#home">Home</a><a href="#recaps">Recaps</a><a href="#standings">Standings</a><a href="#team">Teams</a><a href="#h2h">Head-to-head</a><a href="#records">Record book</a><a href="#luck">Luck</a><a href="#rankings">All-time rankings</a><a href="#elo">Elo</a><a href="#voa">VOA</a><a href="#prestige">Prestige</a></nav>
 </header>
 <style>
 main{max-width:1240px;margin:auto;padding:24px 16px 60px}
@@ -46,8 +54,8 @@ td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
 select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .banners{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 18px;margin-bottom:8px}
-.banner{flex:none;width:118px;height:168px;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;padding-top:16px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);text-decoration:none!important}
-.banner .yr{font:800 34px/1 "Barlow Condensed",sans-serif;color:var(--gold)}.banner .champ{font:800 24px/1.1 "Barlow Condensed",sans-serif;margin-top:10px;text-align:center;padding:0 6px}.banner .lbl{font-size:12px;opacity:.8;margin-top:4px}
+.banner{flex:none;width:118px;height:168px;background:var(--turf);color:var(--chalk);box-shadow:inset 0 0 0 3px var(--gold);display:flex;flex-direction:column;align-items:center;padding-top:16px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);text-decoration:none!important}
+.banner .yr{font:400 28px/1 Graduate,serif;color:var(--gold)}.banner .champ{font:800 24px/1.1 "Barlow Condensed",sans-serif;margin-top:10px;text-align:center;padding:0 6px}.banner .lbl{font-size:12px;opacity:.8;margin-top:4px}
 .banner:hover{filter:brightness(1.12)}
 .recap-title{font-size:clamp(28px,4vw,40px)}.recap-title+.scores{margin-top:0}
 .scores{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px 14px;font-size:15px}
@@ -80,6 +88,18 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;
 @media(max-width:600px){.hf{grid-template-columns:24px minmax(0,1fr) 44px}.hf .bar{display:none}.hf small{grid-column:2/4}}
 .shame .hf>i{color:var(--neg)}.shame .bar i{background:light-dark(#3a3a3a,#8a8a8a)}
 .hos-badge{background:light-dark(#2b2b2b,#d8d8d8);color:light-dark(#fff,#141414)!important;font-weight:600;font-size:14px;padding:6px 12px;border-radius:20px;text-decoration:none!important}
+.rr{display:grid;grid-template-columns:34px minmax(0,15em) minmax(0,1fr) 64px;gap:2px 12px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--line);margin:0 -10px}
+.rr>i{font:800 20px "Barlow Condensed",sans-serif;font-style:normal;color:var(--mut)}.rr>b{text-align:right;font-variant-numeric:tabular-nums}.rr .yr{font-weight:600}.rr em{font-style:normal;font-size:14px;color:var(--mut)}
+.rr small{grid-column:2/5;color:var(--mut);font-size:13px}
+.rr.champ{background:light-dark(#fff1c2,#3a2f08)}.rr.champ>i,.rr.champ em{color:light-dark(#8a6400,var(--gold))}
+.rr.sacko{background:light-dark(#fde3e6,#3a1418)}.rr.sacko>i,.rr.sacko em{color:var(--neg)}.sacko-k{background:light-dark(#fde3e6,#3a1418)}
+.rr.live{background:light-dark(#e3f5e8,#10301b)}.rr.live em{color:var(--pos)}
+.key{padding:3px 8px;border-radius:4px;margin-left:6px}.gold-k{background:light-dark(#fff1c2,#3a2f08)}.cur-k{background:light-dark(#e3f5e8,#10301b)}
+@media(max-width:600px){.rr{grid-template-columns:28px minmax(0,1fr) 54px}.rr .dv{display:none}.rr small{grid-column:2/4}}
+.elo-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.elo-head h3{margin:0}
+.elo-chart{width:100%;display:block;margin-top:10px}.elo-chart .grid{stroke:var(--line)}.elo-chart .grid.mid{stroke:var(--mut);stroke-dasharray:4 4}
+.elo-chart .ax{font-size:12px;fill:var(--mut)}.elo-chart .ln{fill:none;stroke:light-dark(#cfccc5,#3b3d42);stroke-width:1.2}.elo-chart .ln.sel{stroke:var(--red2);stroke-width:3}.elo-chart .dot{fill:var(--red2)}
+.elo-t tr[data-team]{cursor:pointer}.elo-t tr[data-team]:hover td{background:light-dark(#f3f1ec,#222327)}.elo-t tr.on td{background:light-dark(#e1f0e6,#123222)}.elo-t tr.retired td{color:var(--mut)}
 .hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 64px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.hb>b{text-align:right}
 .hb small{grid-column:1/4;color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:2px 12px}
 .hof-badge{background:var(--gold);color:#141414!important;font-weight:600;font-size:14px;padding:6px 12px;border-radius:20px;text-decoration:none!important}
@@ -88,6 +108,8 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.pr{grid-template-columns:24px minmax(0,1fr) 44px}.pr .bar{display:none}.pr small{grid-column:2/4}}
 </style>
 <main id="main"><p class="muted">Loading league history…</p></main>
+<style>footer{border-top:4px solid var(--gold);background:var(--turf);color:#cfe3d6;font-size:14px}footer div{max-width:1240px;margin:auto;padding:22px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}footer b{font:400 16px Graduate,serif;color:var(--chalk);letter-spacing:.5px}</style>
+<footer><div><b>Super Serious League</b><span>The official record of every game since 2017. All results are final and not up for discussion.</span></div></footer>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <!--DATA-->
 <!--APP-->

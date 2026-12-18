@@ -122,9 +122,9 @@ const views = {
     const streakTxt = (s) => s.runs.map((r) => `${r.start.season === r.end.season ? `Wk ${r.start.week}–${r.end.week}, ${r.end.season}` : `Wk ${r.start.week} ’${String(r.start.season).slice(2)} – Wk ${r.end.week} ’${String(r.end.season).slice(2)}`}`).join("; ");
     const rivals = ALL_TEAMS.filter((t) => t !== name).map((t) => ({ t, h: S.headToHead(games, name, t) }))
       .filter((x) => x.h.reg.games + x.h.playoffs.games > 0);
-    const hofYears = S.hallOfFame(games).inducted.filter((x) => x.team === name).map((x) => x.season);
-    const shameYears = S.hallOfShame(games).inducted.filter((x) => x.team === name).map((x) => x.season);
-    return `<div class="team-head"><h1>${esc(name)}</h1>${hofYears.length ? `<a class="hof-badge" href="#hof">Hall of Fame: ${hofYears.join(", ")}</a>` : ""}${shameYears.length ? `<a class="hos-badge" href="#shame">Hall of Shame: ${shameYears.join(", ")}</a>` : ""}
+    const mineR = S.seasonRatings(games).filter((x) => x.team === name && x.complete);
+    const bestR = mineR[0];
+    return `<div class="team-head"><h1>${esc(name)}</h1>${bestR ? `<a class="hof-badge" href="#rankings-${slug(name)}">Best season: #${bestR.rank} all-time (${bestR.season})</a>` : ""}
       <select id="tm">${opts(ALL_TEAMS, name)}</select></div>
       <div class="figs">
         <div><b>${p.titleSeasons.length}</b><span>Titles ${p.titleSeasons.length ? yrs(p.titleSeasons) : ""}</span></div>
@@ -212,54 +212,71 @@ const views = {
       </div>`;
   },
 
-  hof() {
-    const { inducted, honorable, watch, cutoff } = S.hallOfFame(games);
-    const H = S.HOF;
+  rankings(team = "all") {
+    const all = S.seasonRatings(games);
+    const list = team === "all" ? all : all.filter((x) => x.team === team);
+    const max = Math.max(...all.map((x) => Math.abs(x.rating)));
     const pctTxt = (i) => `${i >= 1 ? "+" : "−"}${Math.abs((i - 1) * 100).toFixed(1)}%`;
-    const finTxt = (x) => (x.finish === 1 ? "Champion" : x.finish === 2 ? "Runner-up" : x.finish ? `${ord(x.finish)} place` : "–");
-    const parts = (x) => [["Finish", x.parts.finish], ["Record", x.parts.record], ["Scoring", x.parts.scoring], ["Playoff scoring", x.parts.playoffScoring]]
-      .map(([k, v]) => `<span class="${v < 0 ? "neg" : ""}">${k} ${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}</span>`).join("");
-    return `<h1>Hall of Fame</h1>
-      <div class="card wide">
-        ${inducted.map((x, n) => `<div class="hf"><i>${n + 1}</i>
-          <span>${teamLink(x.team)} <b class="yr">${x.season}</b> <em class="${x.finish === 1 ? "gold-t" : "muted"}">${x.finish === 1 ? "★ " : ""}${finTxt(x)}</em></span>
-          <div class="bar"><i class="gold" style="width:${(x.score / inducted.reduce((m, y) => Math.max(m, y.score), 0)) * 100}%"></i></div>
-          <b>${x.score.toFixed(1)}</b>
-          <small>${S.fmtRecord(x.reg)} · ${f2(x.reg.pfAvg)} a game (${pctTxt(x.scoringIndex)} vs. league) · all-play ${S.fmtRecord(x.allPlay)} · playoffs ${x.playoffs.games ? `${S.fmtRecord(x.playoffs)}, ${f2(x.playoffs.pfAvg)} a game` : "–"} · best week ${f2(x.bestWeek.pf)} (Wk ${x.bestWeek.week} vs ${esc(x.bestWeek.opp)})</small></div>`).join("")}
-      </div>
-      ${watch.length ? `<div class="card wide"><h3>${watch[0].season} watch</h3>
-        <p class="muted small">This season isn't finished. These teams would crack the top ${H.size} (currently ${cutoff.toFixed(1)} to get in) with the right finish, if they keep scoring like they have all year.</p>
-        ${watch.map((x) => `<div class="hb"><span>${teamLink(x.team)}</span><div class="bar"><i class="gold" style="width:${Math.min(100, (x.ifChampion / (cutoff + 30)) * 100)}%"></i></div><b>${x.ifChampion.toFixed(1)}</b>
-          <small>${S.fmtRecord(x.reg)}, ${pctTxt(x.scoringIndex)} scoring · ${x.ifRunnerUp > cutoff ? "<b>In with a trip to the final</b>" : "In only with a title"} · assumes playoff scoring at their regular-season pace</small></div>`).join("")}
-      </div>` : ""}
-      <div class="card wide"><h3>Honorable mentions</h3><p class="muted small">The next best seasons, just outside the top ${H.size}.</p>
-        ${honorable.map((x) => `<div class="hb"><span>${teamLink(x.team)} <em class="muted">${x.season}</em></span><div class="bar"><i style="width:${(x.score / cutoff) * 100}%"></i></div><b>${x.score.toFixed(1)}</b>
-          <small>${finTxt(x)} · ${S.fmtRecord(x.reg)} · ${pctTxt(x.scoringIndex)} scoring · ${(cutoff - x.score).toFixed(1)} points short · ${parts(x)}</small></div>`).join("")}
+    const finTxt = (x) => !x.complete ? "in progress" : x.finish === 1 ? "Champion" : x.finish === 2 ? "Runner-up" : x.finish === x.nTeams ? "Sacko" : x.finish ? `${ord(x.finish)} place` : "–";
+    const sign = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}`;
+    return `<h1>All-time rankings</h1>
+      <div class="controls"><select id="rk" aria-label="Team">${opts(["all", ...ALL_TEAMS], team, (x) => (x === "all" ? "All teams" : x))}</select>
+        <span class="small"><span class="key gold-k">Champion</span> <span class="key sacko-k">Sacko</span> <span class="key cur-k">${CURRENT}, in progress</span></span></div>
+      <div class="card wide rk">
+        ${list.map((x) => `<div class="rr${x.finish === 1 ? " champ" : ""}${x.complete && x.finish === x.nTeams ? " sacko" : ""}${!x.complete ? " live" : ""}"><i>${x.rank}</i>
+          <span>${teamLink(x.team)} <b class="yr">${x.season}</b> <em>${finTxt(x)}</em></span>
+          <div class="dv"><i class="${x.rating >= 0 ? "up" : "dn"}" style="width:${(Math.abs(x.rating) / max) * 50}%"></i></div>
+          <b class="${x.rating >= 0 ? "pos" : "neg"}">${sign(x.rating)}</b>
+          <small>${S.fmtRecord(x.reg)} · ${f2(x.reg.pfAvg)} a game (${pctTxt(x.scoringIndex)} vs. league) · all-play ${S.fmtRecord(x.allPlay)}${x.playoffs.games ? ` · playoffs ${S.fmtRecord(x.playoffs)}, ${f2(x.playoffs.pfAvg)} a game` : ""}</small></div>`).join("")}
       </div>`;
   },
 
-  shame() {
-    const { inducted, dishonorable, watch, cutoff } = S.hallOfShame(games);
-    const pctTxt = (i) => `${i >= 1 ? "+" : "−"}${Math.abs((i - 1) * 100).toFixed(1)}%`;
-    const finTxt = (x) => (x.finish === x.nTeams ? "Sacko" : x.finish ? `${ord(x.finish)} place` : "–");
-    const top = inducted[0]?.score ?? 1;
-    const line = (x) => `${S.fmtRecord(x.reg)} · ${f2(x.reg.pfAvg)} a game (${pctTxt(x.scoringIndex)} vs. league) · all-play ${S.fmtRecord(x.allPlay)} · consolation ${x.consolation.games ? `${S.fmtRecord(x.consolation)}, ${f2(x.consolation.pfAvg)} a game` : "–"} · worst week ${f2(x.worstWeek.pf)} (Wk ${x.worstWeek.week} vs ${esc(x.worstWeek.opp)})`;
-    return `<h1>Hall of Shame</h1>
-      <div class="card wide shame">
-        ${inducted.map((x, n) => `<div class="hf"><i>${n + 1}</i>
-          <span>${teamLink(x.team)} <b class="yr">${x.season}</b> <em class="${x.finish === x.nTeams ? "neg" : "muted"}">${finTxt(x)}</em></span>
-          <div class="bar"><i style="width:${(x.score / top) * 100}%"></i></div>
-          <b class="neg">−${x.score.toFixed(1)}</b>
-          <small>${line(x)}</small></div>`).join("")}
-      </div>
-      ${watch.length ? `<div class="card wide shame"><h3>${watch[0].season} Sacko watch</h3>
-        <p class="muted small">Would make the Hall of Shame by finishing last.</p>
-        ${watch.map((x) => `<div class="hb"><span>${teamLink(x.team)}</span><div class="bar"><i style="width:${Math.min(100, (x.ifLast / cutoff) * 100)}%"></i></div><b class="neg">−${x.ifLast.toFixed(1)}</b>
-          <small>${S.fmtRecord(x.reg)} · ${pctTxt(x.scoringIndex)} scoring · ${x.ifLast > cutoff ? "<b>Would make the Hall of Shame</b>" : `${(cutoff - x.ifLast).toFixed(1)} short of the Hall of Shame`}</small></div>`).join("")}
-      </div>` : ""}
-      <div class="card wide shame"><h3>Dishonorable mentions</h3>
-        ${dishonorable.map((x) => `<div class="hb"><span>${teamLink(x.team)} <em class="muted">${x.season}</em></span><div class="bar"><i style="width:${(x.score / cutoff) * 100}%"></i></div><b class="neg">−${x.score.toFixed(1)}</b>
-          <small>${finTxt(x)} · ${line(x)}</small></div>`).join("")}
+  elo(focus) {
+    const e = S.elo(games);
+    const top = e.teams.filter((t) => t.active)[0]?.team;
+    const sel = focus && e.teams.some((t) => t.team === focus) ? focus : top;
+    const peaks = e.teams.map((t) => t.peak).sort((a, b) => b.elo - a.elo).slice(0, 5);
+    const lows = e.teams.map((t) => t.low).sort((a, b) => a.elo - b.elo).slice(0, 5);
+    const arrow = (n) => (Math.abs(n) < 1 ? `<span class="muted">–</span>` : n > 0 ? `<span class="pos">▲ ${n.toFixed(0)}</span>` : `<span class="neg">▼ ${Math.abs(n).toFixed(0)}</span>`);
+    let rank = 0;
+    return `<h1>Elo</h1>
+      <div class="card wide"><div class="elo-head"><h3 id="elo-title">${esc(sel)}</h3><span class="muted small">Click a team to follow its line</span></div>
+        <svg id="elo-chart" class="elo-chart" role="img" aria-label="Elo rating over time"></svg></div>
+      <div class="cols">
+        <div class="card"><table class="elo-t"><thead><tr><th>#</th><th>Team</th><th>Elo</th><th>Last 4</th><th>Peak</th></tr></thead><tbody>
+          ${e.teams.map((t) => `<tr class="${t.active ? "" : "retired"}${t.team === sel ? " on" : ""}" data-team="${esc(t.team)}" tabindex="0">
+            <td>${t.active ? ++rank : ""}</td><td>${esc(t.team)}${t.active ? "" : ` <span class="muted small">retired ${t.last.season}</span>`}</td>
+            <td><b>${t.elo.toFixed(0)}</b></td><td>${t.active ? arrow(t.trend) : ""}</td><td>${t.peak.elo.toFixed(0)} <span class="muted small">’${String(t.peak.season).slice(2)}</span></td></tr>`).join("")}
+        </tbody></table></div>
+        <aside>
+          <div class="card"><h3>Highest peaks</h3><ol class="rec">${peaks.map((p, i) => `<li><i>${i + 1}</i><span>${teamLink(p.team)}</span><b>${p.elo.toFixed(0)}</b><small>after Wk ${p.week}, ${p.season}</small></li>`).join("")}</ol></div>
+          <div class="card"><h3>Lowest lows</h3><ol class="rec">${lows.map((p, i) => `<li><i>${i + 1}</i><span>${teamLink(p.team)}</span><b>${p.elo.toFixed(0)}</b><small>after Wk ${p.week}, ${p.season}</small></li>`).join("")}</ol></div>
+          <div class="card"><h3>Biggest single-game jumps</h3><ol class="rec">${e.biggest.map((b, i) => `<li><i>${i + 1}</i><span>${teamLink(b.team)} <em>vs ${esc(b.opp)}</em></span><b class="pos">+${b.delta.toFixed(1)}</b><small>${f2(b.pf)}–${f2(b.pa)} · Wk ${b.week}, ${b.season}${b.type === "playoff" ? " · playoffs" : ""}</small></li>`).join("")}</ol></div>
+        </aside>
+      </div>`;
+  },
+
+  voa(season = CURRENT) {
+    season = Number(season);
+    const list = S.voaSeason(games, season);
+    const pct = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n * 100).toFixed(1)}%`;
+    const allSeasons = S.seasons(games).flatMap((y) => S.voaSeason(games, y).map((t) => ({ ...t, season: y })));
+    const bestEver = allSeasons.slice().sort((a, b) => b.voa - a.voa).slice(0, 5);
+    const worstEver = allSeasons.slice().sort((a, b) => a.voa - b.voa).slice(0, 5);
+    return `<h1>Value over average</h1>
+      <div class="controls"><select id="vy" aria-label="Season">${opts(SEASONS.slice().reverse(), season)}</select>
+        <select id="vm" aria-label="Chart">${opts(["season", "rolling"], "season", (x) => (x === "season" ? "Season to date" : "Rolling 4 weeks"))}</select></div>
+      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Click a team to follow its line</span></div>
+        <svg id="voa-chart" class="elo-chart" role="img" aria-label="Value over average by week"></svg></div>
+      <div class="cols">
+        <div class="card"><table class="elo-t voa-t"><thead><tr><th>#</th><th>Team</th><th>VOA</th><th>Last 4</th><th>Record</th></tr></thead><tbody>
+          ${list.map((t, i) => `<tr data-team="${esc(t.team)}" tabindex="0"${i === 0 ? ' class="on"' : ""}><td>${i + 1}</td><td>${esc(t.team)}</td>
+            <td><b class="${t.voa >= 0 ? "pos" : "neg"}">${pct(t.voa)}</b></td><td class="${t.last4 >= 0 ? "pos" : "neg"}">${pct(t.last4)}</td><td>${S.fmtRecord(t.rec)}</td></tr>`).join("")}
+        </tbody></table></div>
+        <aside>
+          <div class="card"><h3>Best seasons ever</h3><ol class="rec">${bestEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)} <em>${t.season}</em></span><b class="pos">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
+          <div class="card"><h3>Worst seasons ever</h3><ol class="rec">${worstEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)} <em>${t.season}</em></span><b class="neg">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
+        </aside>
       </div>`;
   },
 
@@ -275,6 +292,89 @@ const views = {
   },
 };
 
+// ---------- Elo chart (SVG, redrawn on resize; click a row to follow a team) ----------
+function eloChart(initial) {
+  const svg = $("elo-chart");
+  if (!svg) return;
+  const e = S.elo(games);
+  const weeks = [...new Set(e.history.map((h) => `${h.season}:${h.week}`))];
+  const xi = Object.fromEntries(weeks.map((w, i) => [w, i]));
+  const series = Object.fromEntries(e.teams.map((t) => [t.team, e.history.filter((h) => h.team === t.team)]));
+  const lo = Math.min(...e.history.map((h) => h.elo)) - 15, hi = Math.max(...e.history.map((h) => h.elo)) + 15;
+  let sel = initial && series[initial] ? initial : e.teams.find((t) => t.active).team;
+  let ro;
+  function draw() {
+    if (!svg.isConnected) { ro?.disconnect(); return; } // page changed
+    const W = svg.clientWidth || 800, H = Math.max(240, Math.min(380, W * 0.42)), L = 40, R = 10, T = 10, B = 26;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+    const x = (i) => L + (i / (weeks.length - 1)) * (W - L - R);
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const path = (pts) => pts.map((h, i) => `${i ? "L" : "M"}${x(xi[`${h.season}:${h.week}`]).toFixed(1)},${y(h.elo).toFixed(1)}`).join("");
+    const seasonsStart = S.seasons(games).map((yr) => ({ yr, i: weeks.findIndex((w) => w.startsWith(yr + ":")) })).filter((s) => s.i >= 0);
+    let out = "";
+    for (const v of [1400, 1500, 1600]) if (v > lo && v < hi) out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid${v === 1500 ? " mid" : ""}"/><text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${v}</text>`;
+    seasonsStart.forEach((s, k) => {
+      out += `<line x1="${x(s.i)}" x2="${x(s.i)}" y1="${T}" y2="${H - B}" class="grid"/>`;
+      if (W > 520 || k % 2 === 0) out += `<text x="${x(s.i) + 3}" y="${H - 8}" class="ax">${W > 520 ? s.yr : "’" + String(s.yr).slice(2)}</text>`;
+    });
+    for (const [t, pts] of Object.entries(series)) if (t !== sel) out += `<path d="${path(pts)}" class="ln"/>`;
+    const sp = series[sel];
+    out += `<path d="${path(sp)}" class="ln sel"/>`;
+    const last = sp.at(-1);
+    out += `<circle cx="${x(xi[`${last.season}:${last.week}`])}" cy="${y(last.elo)}" r="4" class="dot"/>`;
+    svg.innerHTML = out;
+    $("elo-title").textContent = `${sel} · ${last.elo.toFixed(0)}`;
+    document.querySelectorAll(".elo-t tr[data-team]").forEach((r) => r.classList.toggle("on", r.dataset.team === sel));
+  }
+  ro = new ResizeObserver(draw); ro.observe(svg);
+  document.querySelectorAll(".elo-t tr[data-team]").forEach((r) => {
+    const pickRow = () => { sel = r.dataset.team; draw(); };
+    r.addEventListener("click", pickRow);
+    r.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickRow(); } });
+  });
+}
+
+// ---------- VOA chart: season-to-date or rolling 4-week value over average ----------
+function voaChart(season) {
+  const svg = $("voa-chart");
+  if (!svg) return;
+  const list = S.voaSeason(games, Number(season));
+  const weeks = [...new Set(list.flatMap((t) => t.weeks.map((w) => w.week)))].sort((a, b) => a - b);
+  let mode = "season", sel = list[0].team, ro;
+  const seriesFor = (t) => t.weeks.map((w, i) => {
+    const win = mode === "season" ? t.weeks.slice(0, i + 1) : t.weeks.slice(Math.max(0, i - 3), i + 1);
+    return { week: w.week, v: win.reduce((s, x) => s + x.voa, 0) / win.length };
+  });
+  function draw() {
+    if (!svg.isConnected) { ro?.disconnect(); return; }
+    const all = list.map((t) => ({ team: t.team, pts: seriesFor(t) }));
+    const vals = all.flatMap((a) => a.pts.map((p) => p.v));
+    const lo = Math.min(-0.1, ...vals) - 0.02, hi = Math.max(0.1, ...vals) + 0.02;
+    const W = svg.clientWidth || 800, H = Math.max(220, Math.min(340, W * 0.4)), L = 46, R = 10, T = 10, B = 26;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+    const x = (wk) => L + ((weeks.indexOf(wk)) / Math.max(1, weeks.length - 1)) * (W - L - R);
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    let out = "";
+    for (let v = Math.ceil(lo * 10) / 10; v <= hi; v += 0.1) out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid${Math.abs(v) < 1e-9 ? " mid" : ""}"/><text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${v > 0 ? "+" : ""}${Math.round(v * 100)}%</text>`;
+    for (const wk of weeks) if (W > 520 || wk % 2) out += `<text x="${x(wk)}" y="${H - 8}" class="ax" text-anchor="middle">${wk}</text>`;
+    const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.week).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+    for (const a of all) if (a.team !== sel) out += `<path d="${path(a.pts)}" class="ln"/>`;
+    const sp = all.find((a) => a.team === sel).pts;
+    out += `<path d="${path(sp)}" class="ln sel"/><circle cx="${x(sp.at(-1).week)}" cy="${y(sp.at(-1).v)}" r="4" class="dot"/>`;
+    svg.innerHTML = out;
+    const v = sp.at(-1).v;
+    $("voa-title").textContent = `${sel} · ${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}% ${mode === "season" ? "season to date" : "last 4 weeks"}`;
+    document.querySelectorAll(".voa-t tr[data-team]").forEach((r) => r.classList.toggle("on", r.dataset.team === sel));
+  }
+  ro = new ResizeObserver(draw); ro.observe(svg);
+  $("vm")?.addEventListener("change", (e) => { mode = e.target.value; draw(); });
+  document.querySelectorAll(".voa-t tr[data-team]").forEach((r) => {
+    const pickRow = () => { sel = r.dataset.team; draw(); };
+    r.addEventListener("click", pickRow);
+    r.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickRow(); } });
+  });
+}
+
 // ---------- Router (#home, #standings-2025, #team-ben, #h2h-jeremy--alex, #records-playoff, #recaps-2026-13) ----------
 const bySlug = Object.fromEntries(ALL_TEAMS.map((t) => [slug(t), t]));
 function render() {
@@ -287,6 +387,9 @@ function render() {
   else if (view === "standings") html = views.standings(arg || undefined);
   else if (view === "records") { const [t, y, ...tm] = rest; const tn = tm.join("-"); html = views.records(t || undefined, y || undefined, tn && tn !== "all" ? bySlug[tn] : undefined); }
   else if (view === "luck") html = views.luck(arg || undefined);
+  else if (view === "elo") html = views.elo(arg ? bySlug[arg] : undefined);
+  else if (view === "voa") html = views.voa(arg || undefined);
+  else if (view === "rankings" || view === "hof" || view === "shame") html = views.rankings(arg && bySlug[arg] ? bySlug[arg] : undefined);
   else if (view === "recaps") { const [s, w] = rest; html = views.recaps(s || undefined, w || undefined); }
   else html = (views[view] ?? views.home)();
   $("main").innerHTML = html;
@@ -297,8 +400,12 @@ function render() {
   const rec = () => (location.hash = `records-${$("rt").value}-${$("ry").value}-${$("rtm").value === "all" ? "all" : slug($("rtm").value)}`);
   go("rt", rec); go("ry", rec); go("rtm", rec);
   go("ly", (e) => (location.hash = `luck-${e.target.value}`));
+  go("rk", (e) => (location.hash = e.target.value === "all" ? "rankings" : `rankings-${slug(e.target.value)}`));
   go("rs", (e) => (location.hash = `recaps-${e.target.value}`));
   go("rw", (e) => (location.hash = `recaps-${$("rs").value}-${e.target.value}`));
+  if (view === "elo") eloChart(bySlug[arg]);
+  if (view === "voa") voaChart(arg || CURRENT);
+  go("vy", (e) => (location.hash = `voa-${e.target.value}`));
   const hh = () => (location.hash = `h2h-${slug($("ha").value)}--${slug($("hb").value)}`);
   go("ha", hh); go("hb", hh);
 }

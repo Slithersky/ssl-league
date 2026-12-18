@@ -407,3 +407,128 @@ export function hallOfShame(games) {
     watch: all.filter((x) => !x.complete && x.ifLast > cutoff).sort((a, b) => b.ifLast - a.ifLast),
   };
 }
+
+// All-time season rankings: every team-season ever on one scale.
+// Weighted so regular-season scoring matters most and playoff scoring least
+// (roughly: scoring 40%, record 28%, finish 24%, playoff scoring 8% of the spread).
+//   finish: +28 title, +3 runner-up, +3 other playoff trip, −5 9th place, −17 last place (Sacko)
+//   + 90  × (regular-season win% − .500)
+//   + 260 × (regular-season scoring index − 1)
+//   + 40  × (playoff scoring index − 1)   → vs. everyone's scores in those same weeks
+export const RATING = { champion: 28, runnerUp: 3, playoffs: 3, secondLast: -5, last: -17, winPct: 90, scoring: 260, playoffScoring: 40 };
+
+export function seasonRatings(games) {
+  const out = [];
+  for (const y of seasons(games)) {
+    const rows = teamRows(games.filter((g) => g.season === y));
+    const reg = rows.filter((r) => r.type === "regular");
+    if (!reg.length) continue;
+    const leaguePPG = reg.reduce((s, r) => s + r.pf, 0) / reg.length;
+    const ap = allPlayRecord(reg);
+    const fin = finishes(games, y);
+    const nTeams = new Set(reg.map((r) => r.team)).size;
+    const complete = seasonComplete(games, y);
+    for (const team of new Set(reg.map((r) => r.team))) {
+      const mine = rows.filter((r) => r.team === team);
+      const rec = record(mine.filter((r) => r.type === "regular"));
+      const po = record(mine.filter((r) => r.type === "playoff"));
+      const finish = fin[team] ?? null;
+      const scoringIndex = rec.pfAvg / leaguePPG;
+      const poWeeks = new Set(mine.filter((r) => r.type === "playoff").map((r) => r.week));
+      const same = rows.filter((r) => poWeeks.has(r.week) && r.type !== "regular");
+      const playoffIndex = po.games ? po.pfAvg / (same.reduce((s, r) => s + r.pf, 0) / same.length) : null;
+      const finishPts = finish === 1 ? RATING.champion : finish === 2 ? RATING.runnerUp : po.games ? RATING.playoffs
+        : finish === nTeams ? RATING.last : finish === nTeams - 1 ? RATING.secondLast : 0;
+      const parts = {
+        finish: finishPts,
+        record: RATING.winPct * (rec.pct - 0.5),
+        scoring: RATING.scoring * (scoringIndex - 1),
+        playoffScoring: playoffIndex ? RATING.playoffScoring * (playoffIndex - 1) : 0,
+      };
+      const best = mine.slice().sort((a, b) => b.pf - a.pf)[0];
+      out.push({
+        season: y, team, complete, finish, nTeams, reg: rec, playoffs: po, scoringIndex, playoffIndex, parts,
+        rating: Object.values(parts).reduce((a, b) => a + b, 0),
+        allPlay: ap[team], bestWeek: { pf: best.pf, week: best.week, opp: best.opp },
+      });
+    }
+  }
+  return out.sort((a, b) => b.rating - a.rating).map((x, i) => ({ rank: i + 1, ...x }));
+}
+
+// Elo: a running power rating for every team, updated after every game (FiveThirtyEight NFL-style).
+//   start 1500 · K = 20 for every game, playoffs included · margin-of-victory multiplier with diminishing returns
+//   consolation games don't count · 25% reversion to 1500 between seasons
+//   a new combined team (e.g. "Scott & Alex") starts at the average of its owners' ratings
+export const ELO = { start: 1500, k: 20, playoffK: 20, revert: 0.25 };
+
+export function elo(games) {
+  const rating = {};
+  const history = []; // { season, week, team, elo, opp, result, delta }
+  const games2 = games.filter((g) => g.type !== "consolation");
+  let season = null;
+  const init = (t) => {
+    if (rating[t] != null) return;
+    const parts = t.split(" & ").filter((p) => rating[p] != null);
+    rating[t] = parts.length ? parts.reduce((s, p) => s + rating[p], 0) / parts.length : ELO.start;
+  };
+  for (const g of games2) {
+    if (g.season !== season) {
+      season = g.season;
+      for (const t of Object.keys(rating)) rating[t] = ELO.start + (1 - ELO.revert) * (rating[t] - ELO.start);
+    }
+    init(g.team1); init(g.team2);
+    const r1 = rating[g.team1], r2 = rating[g.team2];
+    const exp1 = 1 / (1 + 10 ** ((r2 - r1) / 400));
+    const s1 = g.score1 > g.score2 ? 1 : g.score1 < g.score2 ? 0 : 0.5;
+    const margin = Math.abs(g.score1 - g.score2);
+    const winnerDiff = s1 === 1 ? r1 - r2 : s1 === 0 ? r2 - r1 : 0;
+    const mult = s1 === 0.5 ? 1 : Math.log(margin / 10 + 1) * (2.2 / (winnerDiff * 0.001 + 2.2));
+    const d = (g.type === "playoff" ? ELO.playoffK : ELO.k) * mult * (s1 - exp1);
+    rating[g.team1] = r1 + d;
+    rating[g.team2] = r2 - d;
+    history.push({ season: g.season, week: g.week, type: g.type, team: g.team1, opp: g.team2, elo: rating[g.team1], delta: d, pf: g.score1, pa: g.score2 });
+    history.push({ season: g.season, week: g.week, type: g.type, team: g.team2, opp: g.team1, elo: rating[g.team2], delta: -d, pf: g.score2, pa: g.score1 });
+  }
+  const lastSeason = games.at(-1)?.season;
+  const active = new Set(games.filter((g) => g.season === lastSeason).flatMap((g) => [g.team1, g.team2]));
+  const teamsOut = Object.keys(rating).map((t) => {
+    const h = history.filter((x) => x.team === t);
+    const peak = h.reduce((a, b) => (b.elo > a.elo ? b : a));
+    const low = h.reduce((a, b) => (b.elo < a.elo ? b : a));
+    // change over the last 4 games
+    const prev = h.length > 4 ? h[h.length - 5].elo : h[0].elo - h[0].delta;
+    const now = active.has(t) ? rating[t] : h.at(-1).elo; // retired teams keep the rating from their last game
+    return { team: t, elo: now, active: active.has(t), peak, low, trend: active.has(t) ? now - prev : 0, games: h.length, last: h.at(-1) };
+  }).sort((a, b) => b.elo - a.elo);
+  const biggest = history.filter((x) => x.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
+  return { teams: teamsOut, history, biggest };
+}
+
+// Value over average (fantasy DVOA): each week, how far a team's score was above or below that
+// week's league average, as a %. No opponent adjustment, since in fantasy nobody can defend you.
+export function voaWeeks(games) {
+  const rows = teamRows(games.filter((g) => g.type !== "consolation"));
+  const allRows = teamRows(games); // weekly average uses every team that played that week
+  const avg = {};
+  for (const r of allRows) (avg[`${r.season}:${r.week}`] ??= []).push(r.pf);
+  const wkAvg = Object.fromEntries(Object.entries(avg).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]));
+  return rows.map((r) => ({ season: r.season, week: r.week, type: r.type, team: r.team, opp: r.opp, pf: r.pf, result: r.result, voa: r.pf / wkAvg[`${r.season}:${r.week}`] - 1 }));
+}
+
+export function voaSeason(games, season) {
+  const w = voaWeeks(games).filter((x) => x.season === season);
+  const out = [...new Set(w.map((x) => x.team))].map((team) => {
+    const mine = w.filter((x) => x.team === team);
+    const mean = mine.reduce((s, x) => s + x.voa, 0) / mine.length;
+    const sd = Math.sqrt(mine.reduce((s, x) => s + (x.voa - mean) ** 2, 0) / mine.length);
+    const last4 = mine.slice(-4);
+    return {
+      team, voa: mean, last4: last4.reduce((s, x) => s + x.voa, 0) / last4.length, consistency: sd,
+      best: mine.reduce((a, b) => (b.voa > a.voa ? b : a)), worst: mine.reduce((a, b) => (b.voa < a.voa ? b : a)),
+      rec: record(teamRows(games.filter((g) => g.season === season && g.type === "regular")).filter((r) => r.team === team)),
+      weeks: mine,
+    };
+  });
+  return out.sort((a, b) => b.voa - a.voa);
+}
