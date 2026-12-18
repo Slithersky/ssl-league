@@ -606,3 +606,32 @@ export function voaCareer(games, minSeasons = 0) {
   const ranked = out.filter((x) => x.seasons >= minSeasons).sort(byVoa).map((x, i) => ({ rank: i + 1, ...x }));
   return [...ranked, ...out.filter((x) => x.seasons < minSeasons).sort(byVoa).map((x) => ({ rank: null, ...x }))];
 }
+
+// Streaks across the games given (regular season and playoffs together, in order, running over season breaks), one entry per streak.
+export function streakBook(games, kind = "W", n = 10, team = null, playoffOnly = false) {
+  const rows = teamRows(games.filter((g) => g.type === "playoff" || (!playoffOnly && g.type === "regular"))).filter((r) => !team || isPerson(r.team, team));
+  const by = new Map();
+  for (const r of rows) { const k = team ?? r.team; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+  const out = [];
+  for (const [t, list] of by) {
+    list.sort((a, b) => a.season - b.season || a.week - b.week);
+    let run = [];
+    const flush = (last) => { if (run.length) out.push({ team: t, len: run.length, from: run[0], to: run[run.length - 1], live: last }); run = []; };
+    list.forEach((r, i) => { if (r.result === kind) run.push(r); else flush(false); if (i === list.length - 1) flush(true); });
+  }
+  return out.sort((a, b) => b.len - a.len || b.to.season - a.to.season || b.to.week - a.to.week).slice(0, n);
+}
+
+// Whole-season marks from finished seasons (those with playoff games), by official record where a median game applies.
+export function seasonBook(games, n = 10, team = null) {
+  const seasons = [...new Set(games.map((g) => g.season))].filter((y) => games.some((g) => g.season === y && g.type === "playoff"));
+  const rows = [];
+  for (const y of seasons) for (const s of seasonStandings(games, y)) if (!team || isPerson(s.team, team)) rows.push({ team: s.team, season: y, rec: s.official, pf: s.reg.pf, pfAvg: s.reg.pfAvg });
+  const top = (arr, f, dir = -1) => arr.slice().sort((a, b) => dir * (f(a) - f(b)) || b.pf - a.pf).slice(0, n);
+  return {
+    bestRecord: top(rows, (r) => r.rec.pct),
+    worstRecord: top(rows, (r) => r.rec.pct, 1),
+    mostSeasonPoints: top(rows, (r) => r.pf),
+    fewestSeasonPoints: top(rows, (r) => r.pf, 1),
+  };
+}

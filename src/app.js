@@ -13,6 +13,7 @@ const ord = (n) => (n == null ? "–" : n + (["th", "st", "nd", "rd"][(n % 100 >
 const SHARED_TEAMS = window.LEAGUE.config?.sharedTeams ?? {};
 S.setShared(SHARED_TEAMS);
 S.setMedianGame(window.LEAGUE.config?.medianGame?.since);
+const MED_SINCE = window.LEAGUE.config?.medianGame?.since;
 // A shared team ("Scott & Alex") links to each person's page.
 // People listed in config "hiddenPeople" stay in the games (their opponents' results need them) but get no page, link or ranking row.
 const HIDDEN = new Set(window.LEAGUE.config?.hiddenPeople ?? []);
@@ -119,12 +120,13 @@ const views = {
   standings(season = LATEST.season) {
     const st = S.seasonStandings(games, Number(season));
     const done = S.seasonComplete(games, Number(season));
+    const TN = st.some((s) => teamNameOf(Number(season), s.team)); // team names on file for this season
     const MED = S.medianCounts(Number(season)); // record includes the weekly vs. median game
     return `<h1>${season} standings</h1>
       <div class="controls"><select id="ss">${opts(SEASONS.slice().reverse(), season)}</select></div>
       <div class="card wide scroll"><table class="stack"><thead><tr>
-        <th>${done ? "Finish" : "#"}</th><th>Team</th><th>Record</th>${MED ? "<th>Head-to-head</th><th>vs. median</th>" : ""}<th>Pct</th>${MED ? "" : "<th>vs. median</th>"}<th>All-play</th><th>PF</th><th>PF avg</th><th>PA</th><th>Playoffs</th></tr></thead><tbody>
-      ${st.map((s, i) => `<tr><td>${done ? ord(s.finish) : i + 1}</td><td>${teamLink(s.team)}</td><td>${S.fmtRecord(s.official)}</td>${MED ? `<td>${S.fmtRecord(s.reg)}</td><td>${s.vsLeague ? `${s.vsLeague.w}-${s.vsLeague.l}` : "–"}</td>` : ""}<td>${p3(s.official.pct)}</td>
+        <th>${done ? "Finish" : "#"}</th>${TN ? "<th>Team</th><th>Owner</th>" : "<th>Team</th>"}<th>Record</th>${MED ? "<th>Head-to-head</th><th>vs. median</th>" : ""}<th>Pct</th>${MED ? "" : "<th>vs. median</th>"}<th>All-play</th><th>PF</th><th>PF avg</th><th>PA</th><th>Playoffs</th></tr></thead><tbody>
+      ${st.map((s, i) => `<tr><td>${done ? ord(s.finish) : i + 1}</td>${TN ? `<td>${esc(teamNameOf(Number(season), s.team) ?? "–")}</td><td>${teamLink(s.team)}</td>` : `<td>${teamLink(s.team)}</td>`}<td>${S.fmtRecord(s.official)}</td>${MED ? `<td>${S.fmtRecord(s.reg)}</td><td>${s.vsLeague ? `${s.vsLeague.w}-${s.vsLeague.l}` : "–"}</td>` : ""}<td>${p3(s.official.pct)}</td>
         ${MED ? "" : `<td>${s.vsLeague ? `${s.vsLeague.w}-${s.vsLeague.l}` : "–"}</td>`}<td>${s.allPlay ? S.fmtRecord(s.allPlay) : "–"}</td>
         <td>${f2(s.reg.pf)}</td><td>${f2(s.reg.pfAvg)}</td><td>${f2(s.reg.pa)}</td><td>${s.playoffs.games ? S.fmtRecord(s.playoffs) : "–"}</td></tr>`).join("")}
       </tbody></table></div>
@@ -222,6 +224,18 @@ const views = {
     const ind = (list, k = "pf") => list.map((r, i) => `<li${hl(r)}><i>${i + 1}</i><span>${teamLink(r.team)} <em>vs ${esc(r.opp)}</em></span><b>${f2(r[k])}</b><small>Wk ${r.week}, ${r.season}</small></li>`).join("");
     const gm = (list, k) => list.map((g, i) => `<li${hl(g)}><i>${i + 1}</i><span>${teamLink(g.winner)} ${f2(g.wScore)} – ${f2(g.lScore)} ${esc(g.loser)}</span><b>${f2(g[k])}</b><small>Wk ${g.week}, ${g.season}</small></li>`).join("");
     const box = (t, inner) => `<div class="card"><h3>${t}</h3>${inner ? `<ol class="rec">${inner}</ol>` : `<p class="muted">No games yet.</p>`}</div>`;
+    const po = type === "playoff", sb = po ? null : S.seasonBook(pool, 10, tm), wins = S.streakBook(pool, "W", 10, tm, po), loss = S.streakBook(pool, "L", 10, tm, po);
+    const fmtAt = (r) => `Wk ${r.week}, ${r.season}`;
+    const inCur = (t) => games.some((g) => g.season === CURRENT && (S.isPerson(g.team1, t) || S.isPerson(g.team2, t))); // still in the league this season
+    const strk = (list) => list.map((x, i) => `<li${x.live && inCur(x.team) ? ' class="cur"' : ""}><i>${i + 1}</i><span>${teamLink(x.team)}${x.live && inCur(x.team) ? "*" : ""}</span><b>${x.len}</b><small>${fmtAt(x.from)} to ${fmtAt(x.to)}</small></li>`).join("");
+    const sea = (list, f) => list.map((x, i) => `<li${x.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${teamLink(x.team)} <em>${x.season}${teamNameOf(x.season, x.team) ? ` · “${esc(teamNameOf(x.season, x.team))}”` : ""}</em></span><b>${f(x)}</b></li>`).join("");
+    const extra = po
+      ? `<h2 class="sub">Playoff streaks</h2><p class="muted small">Consecutive playoff games only, carrying over from one season to the next. Seasons a team missed the playoffs don't break a streak. * Still active.</p>
+      <div class="grid">${box("Longest playoff win streaks", strk(wins))}${box("Longest playoff losing streaks", strk(loss))}</div>`
+      : `<h2 class="sub">Streaks and seasons</h2><p class="muted small">Streaks count regular-season and playoff games together (head-to-head), and carry over from one season to the next. * Still active. Season marks count finished seasons only${MED_SINCE ? `; records include the weekly median game from ${MED_SINCE}` : ""}.</p>
+      <div class="grid">${box("Longest win streaks", strk(wins))}${box("Longest losing streaks", strk(loss))}
+        ${box("Best season records", sea(sb.bestRecord, (x) => S.fmtRecord(x.rec)))}${box("Worst season records", sea(sb.worstRecord, (x) => S.fmtRecord(x.rec)))}
+        ${box("Most points in a season", sea(sb.mostSeasonPoints, (x) => f2(x.pf)))}${box("Fewest points in a season", sea(sb.fewestSeasonPoints, (x) => f2(x.pf)))}</div>`;
     const label = [season === "all" ? "All-time" : season, tm, type === "regular" ? "regular season" : "playoffs"].filter(Boolean).join(" · ");
     return `<h1>Record book</h1>
       <div class="controls">
@@ -235,7 +249,7 @@ const views = {
         ${box("Highest combined score", gm(b.highestTotal, "total"))}${box("Lowest combined score", gm(b.lowestTotal, "total"))}
         ${box("Biggest blowouts", gm(b.biggestMargin, "margin"))}${box("Closest games", gm(b.smallestMargin, "margin"))}
         ${box("Fewest points in a win", ind(b.fewestInWin))}${box("Most points in a loss", ind(b.mostInLoss))}
-      </div>`;
+      </div>${extra}`;
   },
 
   luck(season = "all") {
