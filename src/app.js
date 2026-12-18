@@ -172,7 +172,7 @@ const views = {
     return `<h1>${WW_LABEL}s</h1>
       <div class="cols">
         <div class="card"><h3>All-time leaders</h3>
-          ${list.map((r) => `<div class="wl"><span>${r.rank}</span>${teamLink(r.team)}<div class="bar"><i style="width:${(r.wins / mx) * 100}%" class="${r.rank === 1 ? "gold" : ""}"></i></div><b>${num1(r.wins)}</b><em>${p3(r.pct)}</em></div>`).join("")}
+          ${list.map((r) => `<div class="wl"><span>${r.rank}</span><span class="wn">${teamLink(r.team)}</span><div class="bar"><i style="width:${(r.wins / mx) * 100}%" class="${r.rank === 1 ? "gold" : ""}"></i></div><b>${num1(r.wins)}</b><em>${p3(r.pct)}</em></div>`).join("")}
         </div>
         <div class="card"><h3>Latest weeks</h3><ul class="games">
           ${recent.map((w) => `<li class="W"><span>${w.season} Wk ${w.week} · ${teamLink(w.team)}${w.share < 1 ? " (tie)" : ""}</span><b>${f2(w.score)}</b></li>`).join("")}
@@ -265,23 +265,26 @@ const views = {
     if (season === "all") return views.voaCareer();
     season = Number(season);
     const list = S.voaSeason(games, season);
+    const champ = Object.entries(S.finishes(games, season)).find(([, f]) => f === 1)?.[0];
+    const star = (t) => (t === champ ? ' <em class="gold-t" title="Champion">★</em>' : "");
     const pct = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n * 100).toFixed(1)}%`;
     const allSeasons = S.seasons(games).flatMap((y) => S.voaSeason(games, y).map((t) => ({ ...t, season: y })));
+    const champOf = (t) => (Object.entries(S.finishes(games, t.season)).find(([, f]) => f === 1)?.[0] === t.team ? ' <em class="gold-t" title="Champion">★</em>' : "");
     const bestEver = allSeasons.slice().sort((a, b) => b.voa - a.voa).slice(0, 5);
     const worstEver = allSeasons.slice().sort((a, b) => a.voa - b.voa).slice(0, 5);
     return `<h1>Value over average</h1>
       <div class="controls"><select id="vy" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="vm" aria-label="Chart">${opts(["season", "rolling"], "season", (x) => (x === "season" ? "Season to date" : "Rolling 4 weeks"))}</select></div>
-      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Click a team to follow its line</span></div>
+      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Click a team to follow its line · ★ season champion</span></div>
         <svg id="voa-chart" class="elo-chart" role="img" aria-label="Value over average by week"></svg></div>
       <div class="cols">
         <div class="card"><table class="elo-t voa-t"><thead><tr><th>#</th><th>Team</th><th>VOA</th><th>Last 4</th><th>Record</th></tr></thead><tbody>
-          ${list.map((t, i) => `<tr data-team="${esc(t.team)}" tabindex="0"${i === 0 ? ' class="on"' : ""}><td>${i + 1}</td><td>${esc(t.team)}</td>
+          ${list.map((t, i) => `<tr data-team="${esc(t.team)}" tabindex="0"${i === 0 ? ' class="on"' : ""}><td>${i + 1}</td><td>${esc(t.team)}${star(t.team)}</td>
             <td><b class="${t.voa >= 0 ? "pos" : "neg"}">${pct(t.voa)}</b></td><td class="${t.last4 >= 0 ? "pos" : "neg"}">${pct(t.last4)}</td><td>${S.fmtRecord(t.rec)}</td></tr>`).join("")}
         </tbody></table></div>
         <aside>
-          <div class="card"><h3>Best seasons ever</h3><ol class="rec">${bestEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)} <em>${t.season}</em></span><b class="pos">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
-          <div class="card"><h3>Worst seasons ever</h3><ol class="rec">${worstEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)} <em>${t.season}</em></span><b class="neg">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
+          <div class="card"><h3>Best seasons ever</h3><ol class="rec">${bestEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)}${champOf(t)} <em>${t.season}</em></span><b class="pos">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
+          <div class="card"><h3>Worst seasons ever</h3><ol class="rec">${worstEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)}${champOf(t)} <em>${t.season}</em></span><b class="neg">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
         </aside>
       </div>`;
   },
