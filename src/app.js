@@ -18,6 +18,7 @@ const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const ALL_TEAMS = S.people(games).sort(); // people, so a shared team shows up as each of its managers
 const SEASONS = S.seasons(games);
 const LATEST = latestWeek(games);
+const MIN_PRESTIGE = window.LEAGUE.config?.prestigeMinSeasons ?? 0; // seasons needed to be ranked in Prestige
 const WW = window.LEAGUE.config?.weeklyWinner?.enabled ? window.LEAGUE.config.weeklyWinner : null; // weekly high-score money stat
 const WW_LABEL = WW?.label ?? "Weekly winner";
 const CURRENT = SEASONS.at(-1); // highlighted in the record book until next season starts
@@ -125,7 +126,7 @@ const views = {
       .filter((x) => x.h.reg.games + x.h.playoffs.games > 0);
     const mineR = S.seasonRatings(games).filter((x) => S.isPerson(x.team, name) && x.complete);
     const bestR = mineR[0];
-    const pr = S.prestige(games).find((x) => x.team === name);
+    const pr = S.prestige(games, MIN_PRESTIGE).find((x) => x.team === name && x.rank);
     const vc = S.voaCareer(games).find((x) => x.team === name);
     return `<div class="team-head"><h1>${esc(name)}</h1>${bestR ? `<a class="hof-badge" href="#rankings-${slug(name)}">Best season: #${bestR.rank} all-time (${bestR.season})</a>` : ""}${pr ? `<a class="hof-badge" href="#prestige">Prestige: #${pr.rank}</a>` : ""}
       <select id="tm">${opts(ALL_TEAMS, name)}</select></div>
@@ -300,11 +301,11 @@ const views = {
   },
 
   prestige() {
-    const p = S.prestige(games);
-    const max = p[0].score;
+    const p = S.prestige(games, MIN_PRESTIGE);
+    const max = Math.max(...p.map((t) => t.score));
     return `<h1>Prestige power rankings</h1>
-      <div class="card wide">${p.map((t) => `
-        <div class="pr"><i>${t.rank}</i><span>${teamLink(t.team)}${"★".repeat(t.titles) ? ` <em class="gold-t">${"★".repeat(t.titles)}</em>` : ""}</span>
+      <div class="card wide">${p.map((t, i) => `${t.rank == null && (i === 0 || p[i - 1].rank != null) ? `<h3 class="muted">Fewer than ${MIN_PRESTIGE} seasons</h3>` : ""}
+        <div class="pr"><i>${t.rank ?? "–"}</i><span>${teamLink(t.team)}${"★".repeat(t.titles) ? ` <em class="gold-t">${"★".repeat(t.titles)}</em>` : ""}</span>
         <div class="bar"><i style="width:${(t.score / max) * 100}%"></i></div><b>${t.score.toFixed(2)}</b>
         <small>${S.fmtRecord(t.reg)} · PO ${S.fmtRecord(t.playoffs)} · avg finish ${t.avgFinish ? t.avgFinish.toFixed(1) : "–"} · ${t.seasons} yr</small></div>`).join("")}
       </div>`;

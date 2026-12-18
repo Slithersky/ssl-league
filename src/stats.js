@@ -61,6 +61,10 @@ export function finishes(games, season) {
     out[g.team1] = g.finish1;
     out[g.team2] = g.finish2;
   }
+  // A season with an odd number of teams leaves one team out of the placement games: it finished last.
+  const all = [...new Set(games.filter((g) => g.season === season).flatMap((g) => [g.team1, g.team2]))];
+  const missing = all.filter((t) => !(t in out));
+  if (Object.keys(out).length && missing.length === 1) out[missing[0]] = all.length;
   return out;
 }
 
@@ -119,7 +123,7 @@ export function seasonStandings(games, season) {
 
 // Prestige Power Rankings — same formula as the sheet:
 // (1 + 0.2*titles) * ((regWins/avgRegPct)*0.1 + (playoffWins/avgPlayoffPct)*0.2) / seasons
-export function prestige(games) {
+export function prestige(games, minSeasons = 0) {
   const rows = expandSelf(teamRows(games));
   const list = people(games).map((team) => {
     const mine = rows.filter((r) => r.team === team);
@@ -141,7 +145,10 @@ export function prestige(games) {
     const poTerm = ((t.playoffs.w + t.playoffs.t / 2) / avgPo) * 0.2;
     t.score = ((1 + 0.2 * t.titles) * (regTerm + poTerm)) / t.seasons;
   }
-  return list.sort((a, b) => b.score - a.score).map((t, i) => ({ rank: i + 1, ...t }));
+  // Managers with fewer than minSeasons seasons are listed below the ranked ones, unranked.
+  const byScore = (a, b) => b.score - a.score;
+  const ranked = list.filter((t) => t.seasons >= minSeasons).sort(byScore).map((t, i) => ({ rank: i + 1, ...t }));
+  return [...ranked, ...list.filter((t) => t.seasons < minSeasons).sort(byScore).map((t) => ({ rank: null, ...t }))];
 }
 
 // Streaks: regular season + playoffs (consolation excluded), carried across seasons, like the sheet.

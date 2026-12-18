@@ -6,7 +6,7 @@
 <title>Super Serious League</title>
 <meta name="claude:search" content="The official history site of a fantasy football league: weekly recaps, standings, team pages, head-to-head records, an all-time record book, luck, season rankings and value over average. Styled like a self-important sports institution.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Graduate&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Graduate&family=Inter:wght@400;600&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#0d1310);--card:light-dark(#fff,#151d18);--ink:light-dark(#121614,#e9ede9);--mut:light-dark(#66706a,#97a39b);--line:light-dark(#e2e6e1,#26302a);--bar:var(--red2);--live:light-dark(#e3f5e8,#10301b);--sel:light-dark(#e1f0e6,#123222);--sub:#cfe3d6;--crest:#0b3f25;--head:var(--red2);--turf:#0f5a35;--turf2:#0c4a2b;--red:#0f5a35;--red2:light-dark(#0f6b3e,#5fd394);--gold:#f0b400;--chalk:#f4f1e8;--pos:light-dark(#0f7a3a,#4fd08a);--neg:light-dark(#b3001b,#ff6b78)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -27,7 +27,7 @@ header{color:var(--chalk);background:repeating-linear-gradient(90deg,transparent
 .top{max-width:1240px;margin:auto;padding:22px 20px 4px;display:flex;align-items:center;gap:16px}
 .crest{flex:none;display:block;width:74px;height:84px}.crest svg{width:100%;height:100%;display:block}
 .wordmark{margin:0;font:400 clamp(26px,4.6vw,46px)/1 Graduate,serif;color:var(--chalk);letter-spacing:1px;text-shadow:0 2px 0 rgba(0,0,0,.25)}.wordmark a{color:inherit;text-decoration:none!important}
-.wordmark .logo{height:clamp(40px,7vw,62px);width:auto;display:block}.wordmark a:has(.logo){display:flex;align-items:center;gap:14px}.wm-sub{font:400 clamp(26px,5vw,48px)/1 Inter,system-ui,sans-serif;letter-spacing:.5px;color:var(--chalk)}
+.wordmark .logo{height:clamp(40px,7vw,62px);width:auto;display:block}.wordmark a:has(.logo){display:flex;align-items:center;gap:14px}.wm-sub{font:400 clamp(16px,3vw,30px)/1.1 "Open Sans",Inter,system-ui,sans-serif;color:var(--gold)}
 .top p{margin:8px 0 0;font-size:14px;color:var(--sub);letter-spacing:.3px}
 nav{max-width:1240px;margin:auto;padding:8px 12px 0;display:flex;gap:2px;overflow-x:auto}
 nav a{flex:none;color:var(--chalk);opacity:.78;padding:10px 12px 12px;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:4px solid transparent;margin-bottom:-4px}
@@ -180,6 +180,10 @@ function finishes(games, season) {
     out[g.team1] = g.finish1;
     out[g.team2] = g.finish2;
   }
+  // A season with an odd number of teams leaves one team out of the placement games: it finished last.
+  const all = [...new Set(games.filter((g) => g.season === season).flatMap((g) => [g.team1, g.team2]))];
+  const missing = all.filter((t) => !(t in out));
+  if (Object.keys(out).length && missing.length === 1) out[missing[0]] = all.length;
   return out;
 }
 
@@ -238,7 +242,7 @@ function seasonStandings(games, season) {
 
 // Prestige Power Rankings — same formula as the sheet:
 // (1 + 0.2*titles) * ((regWins/avgRegPct)*0.1 + (playoffWins/avgPlayoffPct)*0.2) / seasons
-function prestige(games) {
+function prestige(games, minSeasons = 0) {
   const rows = expandSelf(teamRows(games));
   const list = people(games).map((team) => {
     const mine = rows.filter((r) => r.team === team);
@@ -260,7 +264,10 @@ function prestige(games) {
     const poTerm = ((t.playoffs.w + t.playoffs.t / 2) / avgPo) * 0.2;
     t.score = ((1 + 0.2 * t.titles) * (regTerm + poTerm)) / t.seasons;
   }
-  return list.sort((a, b) => b.score - a.score).map((t, i) => ({ rank: i + 1, ...t }));
+  // Managers with fewer than minSeasons seasons are listed below the ranked ones, unranked.
+  const byScore = (a, b) => b.score - a.score;
+  const ranked = list.filter((t) => t.seasons >= minSeasons).sort(byScore).map((t, i) => ({ rank: i + 1, ...t }));
+  return [...ranked, ...list.filter((t) => t.seasons < minSeasons).sort(byScore).map((t) => ({ rank: null, ...t }))];
 }
 
 // Streaks: regular season + playoffs (consolation excluded), carried across seasons, like the sheet.
@@ -1177,6 +1184,7 @@ const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const ALL_TEAMS = S.people(games).sort(); // people, so a shared team shows up as each of its managers
 const SEASONS = S.seasons(games);
 const LATEST = latestWeek(games);
+const MIN_PRESTIGE = window.LEAGUE.config?.prestigeMinSeasons ?? 0; // seasons needed to be ranked in Prestige
 const WW = window.LEAGUE.config?.weeklyWinner?.enabled ? window.LEAGUE.config.weeklyWinner : null; // weekly high-score money stat
 const WW_LABEL = WW?.label ?? "Weekly winner";
 const CURRENT = SEASONS.at(-1); // highlighted in the record book until next season starts
@@ -1284,7 +1292,7 @@ const views = {
       .filter((x) => x.h.reg.games + x.h.playoffs.games > 0);
     const mineR = S.seasonRatings(games).filter((x) => S.isPerson(x.team, name) && x.complete);
     const bestR = mineR[0];
-    const pr = S.prestige(games).find((x) => x.team === name);
+    const pr = S.prestige(games, MIN_PRESTIGE).find((x) => x.team === name && x.rank);
     const vc = S.voaCareer(games).find((x) => x.team === name);
     return `<div class="team-head"><h1>${esc(name)}</h1>${bestR ? `<a class="hof-badge" href="#rankings-${slug(name)}">Best season: #${bestR.rank} all-time (${bestR.season})</a>` : ""}${pr ? `<a class="hof-badge" href="#prestige">Prestige: #${pr.rank}</a>` : ""}
       <select id="tm">${opts(ALL_TEAMS, name)}</select></div>
@@ -1459,11 +1467,11 @@ const views = {
   },
 
   prestige() {
-    const p = S.prestige(games);
-    const max = p[0].score;
+    const p = S.prestige(games, MIN_PRESTIGE);
+    const max = Math.max(...p.map((t) => t.score));
     return `<h1>Prestige power rankings</h1>
-      <div class="card wide">${p.map((t) => `
-        <div class="pr"><i>${t.rank}</i><span>${teamLink(t.team)}${"★".repeat(t.titles) ? ` <em class="gold-t">${"★".repeat(t.titles)}</em>` : ""}</span>
+      <div class="card wide">${p.map((t, i) => `${t.rank == null && (i === 0 || p[i - 1].rank != null) ? `<h3 class="muted">Fewer than ${MIN_PRESTIGE} seasons</h3>` : ""}
+        <div class="pr"><i>${t.rank ?? "–"}</i><span>${teamLink(t.team)}${"★".repeat(t.titles) ? ` <em class="gold-t">${"★".repeat(t.titles)}</em>` : ""}</span>
         <div class="bar"><i style="width:${(t.score / max) * 100}%"></i></div><b>${t.score.toFixed(2)}</b>
         <small>${S.fmtRecord(t.reg)} · PO ${S.fmtRecord(t.playoffs)} · avg finish ${t.avgFinish ? t.avgFinish.toFixed(1) : "–"} · ${t.seasons} yr</small></div>`).join("")}
       </div>`;
