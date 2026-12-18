@@ -42,6 +42,17 @@ let SHARED = {};
 export function setShared(map) { SHARED = map ?? {}; }
 const personsOf = (t) => SHARED[t] ?? [t];
 export const isPerson = (team, person) => team === person || personsOf(team).includes(person);
+// Format helpers: leagues change size over time, so nothing assumes 10 teams or a 6-team playoff.
+export const nTeamsIn = (games, season) => teams(games.filter((g) => g.season === season)).length;
+export const isSackoGame = (games, g) => !!g.placementGame && g.placementGame === nTeamsIn(games, g.season) - 1;
+// Playoff field size for a season; a season with no playoff games yet uses the latest season that has them.
+export function playoffSize(games, season) {
+  for (let y = season; y >= Math.min(...games.map((g) => g.season)); y--) {
+    const n = new Set(games.filter((g) => g.season === y && g.type === "playoff").flatMap((g) => [g.team1, g.team2])).size;
+    if (n) return n;
+  }
+  return 6;
+}
 export function people(games) { return [...new Set(teams(games).flatMap(personsOf))]; }
 const expandSelf = (rows) => rows.flatMap((r) => personsOf(r.team).map((p) => (p === r.team ? r : { ...r, team: p, asTeam: r.team })));
 const expandBoth = (rows) => expandSelf(rows).flatMap((r) => personsOf(r.opp).map((o) => (o === r.opp ? r : { ...r, opp: o })));
@@ -207,7 +218,7 @@ export function teamProfile(games, team) {
       madePlayoffs: s.some((r) => r.type === "playoff"),
       finish: personFinishes(games, y)[team] ?? null,
       asTeam: s.find((r) => r.asTeam)?.asTeam ?? null,
-      sackoGame: s.some((r) => r.placementGame === 9),
+      sackoGame: s.some((r) => r.placementGame && r.placementGame === nTeamsIn(games, y) - 1),
       teamsInLeague: teams(games.filter((g) => g.season === y)).length,
     };
   });
@@ -561,7 +572,7 @@ export function weeklyWinnerTable(games, scope = "regular") {
 
 
 // Career VOA: every week a person ever played, against that week's league average. Shared teams credit both people.
-export function voaCareer(games) {
+export function voaCareer(games, minSeasons = 0) {
   const w = voaWeeks(games).flatMap((x) => personsOf(x.team).map((p) => ({ ...x, person: p })));
   const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const out = [...new Set(w.map((x) => x.person))].map((team) => {
@@ -575,5 +586,8 @@ export function voaCareer(games) {
       latest: by.at(-1), bySeason: by,
     };
   });
-  return out.sort((a, b) => b.voa - a.voa).map((x, i) => ({ rank: i + 1, ...x }));
+  // Managers with fewer than minSeasons seasons are listed below the ranked ones, unranked.
+  const byVoa = (a, b) => b.voa - a.voa;
+  const ranked = out.filter((x) => x.seasons >= minSeasons).sort(byVoa).map((x, i) => ({ rank: i + 1, ...x }));
+  return [...ranked, ...out.filter((x) => x.seasons < minSeasons).sort(byVoa).map((x) => ({ rank: null, ...x }))];
 }

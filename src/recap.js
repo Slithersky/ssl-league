@@ -1,8 +1,9 @@
 // Weekly recap: finds the storylines in a week, then writes them up.
 // weekFacts() is the data; writeRecap() is the built-in (no-AI) writer.
-import { teamRows, record, fmtRecord, recordBook, headToHead, round2 } from "./stats.js";
+import { teamRows, record, fmtRecord, recordBook, headToHead, round2, nTeamsIn, playoffSize } from "./stats.js";
 
 const SHORT = globalThis.LEAGUE?.config?.short ?? "league";
+const SK = globalThis.LEAGUE?.config?.sacko?.bare ?? "Sacko"; // what this league calls its last-place award
 const before = (games, season, week) => games.filter((g) => g.season < season || (g.season === season && g.week < week));
 const through = (games, season, week) => games.filter((g) => g.season < season || (g.season === season && g.week <= week));
 
@@ -49,7 +50,7 @@ export function weekFacts(games, season, week) {
     let seriesStreak = 0;
     for (const r of h2h.games) { if (r.result === "W") seriesStreak++; else break; }
     return {
-      type: g.type, placementGame: g.placementGame ?? null,
+      type: g.type, placementGame: g.placementGame ?? null, isSacko: !!g.placementGame && g.placementGame === nTeamsIn(games, season) - 1,
       winner: w, loser: l, winnerScore: ws, loserScore: ls, margin, tags,
       winnerRecordBefore: fmtRecord(wPre), loserRecordBefore: fmtRecord(lPre),
       allTimeSeries: series.w > series.l ? `${w} leads ${fmtRecord(series)}` : series.w < series.l ? `${w} trails ${fmtRecord(series)}` : `series tied ${fmtRecord(series)}`,
@@ -125,7 +126,7 @@ export function weekFacts(games, season, week) {
       m.earlierWeek = earlier.week;
       m.earlierMeetingThisSeason = `Week ${earlier.week}: ${ew} won ${Math.max(earlier.score1, earlier.score2).toFixed(2)}–${Math.min(earlier.score1, earlier.score2).toFixed(2)}`;
     }
-    if (m.placementGame) m.stakes = m.placementGame === 1 ? "CHAMPIONSHIP" : m.placementGame === 9 ? "SACKO (last-place) game" : `${m.placementGame}th-place game`.replace("3th", "3rd");
+    if (m.placementGame) m.stakes = m.placementGame === 1 ? "CHAMPIONSHIP" : m.isSacko ? `${SK.toUpperCase()} (last-place) game` : `${m.placementGame}th-place game`.replace("3th", "3rd");
     else if (m.type === "playoff") m.stakes = "playoff elimination game";
   }
 
@@ -135,7 +136,7 @@ export function weekFacts(games, season, week) {
   const regWeeks = seasonHasPlayoffs ? regOf(season) : regOf(season - 1) || null;
 
   return {
-    season, week, type: wk[0].type, medianScore: round2(median), teams: teamsContext,
+    season, week, playoffN: playoffSize(games, season), type: wk[0].type, medianScore: round2(median), teams: teamsContext,
     matchups,
     gameOfTheWeek: matchups.slice().sort((a, b) => a.margin - b.margin)[0],
     blowout: byMargin[0],
@@ -190,7 +191,7 @@ export function writeRecap(f) {
     let score = 0;
     const why = [];
     if (m.placementGame === 1) { score += 200; why.push("title"); }
-    else if (m.placementGame === 9) { score += 70; why.push("sacko"); }
+    else if (m.isSacko) { score += 70; why.push("sacko"); }
     else if (m.type === "playoff") { score += 40; why.push("elim"); }
     if (m.tags.includes("upset")) { score += 50; why.push("upset"); }
     if (recBy(m.winner).length || recBy(m.loser).length) { score += 45; why.push("record"); }
@@ -217,10 +218,10 @@ export function writeRecap(f) {
       () => `Put ${W}'s name on the banner. ${W} beat ${L} ${ws}–${ls} for the ${f.season} championship.`,
       () => `The ${f.season} title belongs to ${W}, who beat ${L} ${ws}–${ls} when it mattered most.`,
     ]);
-    if (m.placementGame === 9) return pick([
-      () => `In the game nobody wanted to be in, ${L} lost the Sacko matchup to ${W}, ${ls}–${ws}. ${L} finishes last.`,
-      () => `${W} avoided the Sacko by beating ${L} ${ws}–${ls}, which means the Sacko is ${L}'s to keep.`,
-      () => `The Sacko goes to ${L}. ${W} won the battle for ninth, ${ws}–${ls}.`,
+    if (m.isSacko) return pick([
+      () => `In the game nobody wanted to be in, ${L} lost the ${SK} matchup to ${W}, ${ls}–${ws}. ${L} finishes last.`,
+      () => `${W} avoided the ${SK} by beating ${L} ${ws}–${ls}, which means the ${SK} is ${L}'s to keep.`,
+      () => `The ${SK} goes to ${L}. ${W} won the battle for ${ordinal(m.placementGame)}, ${ws}–${ls}.`,
     ]);
     if (m.placementGame) {
       const place = ordinal(m.placementGame);
@@ -418,6 +419,7 @@ export function writeRecap(f) {
 
   // ----- closing: where things stand -----
   const st = f.standings;
+  const N = f.playoffN ?? 6;
   const champ = f.matchups.find((m) => m.placementGame === 1);
   if (champ) {
     para.push(pick([
@@ -425,19 +427,19 @@ export function writeRecap(f) {
       () => `${f.season} is in the books, and ${champ.winner} gets the bragging rights until next season.`,
     ]));
   } else if (st && f.finalRegularWeek) {
-    const field = st.slice(0, 6).map((x) => `${x.team} (${x.record})`).join(", ");
+    const field = st.slice(0, N).map((x) => `${x.team} (${x.record})`).join(", ");
     para.push(pick([
-      () => `That's the regular season. The playoff field: ${field}. ${st[6]?.team} just missed.`,
-      () => `The regular season is over, and the field is set: ${field}. ${st[6]?.team} is the first team out.`,
+      () => `That's the regular season. The playoff field: ${field}. ${st[N]?.team} just missed.`,
+      () => `The regular season is over, and the field is set: ${field}. ${st[N]?.team} is the first team out.`,
       () => `Final regular-season standings put ${st[0].team} on top at ${st[0].record}. Playoff teams: ${field}.`,
     ]));
   } else if (st) {
     const left = f.regularSeasonWeeks ? f.regularSeasonWeeks - f.week : null;
-    const gap = wins(st[5]?.record) - wins(st[6]?.record);
+    const gap = wins(st[N - 1]?.record) - wins(st[N]?.record);
     const leftTxt = left ? `With ${left} week${left > 1 ? "s" : ""} left, ` : "";
-    const race = st[6] ? (gap === 0
-      ? `${st[5].team} and ${st[6].team} are tied at ${st[5].record} for the last playoff spot`
-      : `${st[5].team} (${st[5].record}) holds the last playoff spot, ${gap} game${gap > 1 ? "s" : ""} ahead of ${st[6].team}`) : "";
+    const race = st[N] ? (gap === 0
+      ? `${st[N - 1].team} and ${st[N].team} are tied at ${st[N - 1].record} for the last playoff spot`
+      : `${st[N - 1].team} (${st[N - 1].record}) holds the last playoff spot, ${gap} game${gap > 1 ? "s" : ""} ahead of ${st[N].team}`) : "";
     para.push(pick([
       () => `${leftTxt}${st[0].team} (${st[0].record}) leads the league. ${race}.`,
       () => `Standings check: ${st[0].team} is on top at ${st[0].record}, and ${race}.`,
