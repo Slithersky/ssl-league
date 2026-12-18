@@ -2,6 +2,7 @@
 // weekFacts() is the data; writeRecap() is the built-in (no-AI) writer.
 import { teamRows, record, fmtRecord, recordBook, headToHead, round2 } from "./stats.js";
 
+const SHORT = globalThis.LEAGUE?.config?.short ?? "league";
 const before = (games, season, week) => games.filter((g) => g.season < season || (g.season === season && g.week < week));
 const through = (games, season, week) => games.filter((g) => g.season < season || (g.season === season && g.week <= week));
 
@@ -212,7 +213,7 @@ export function writeRecap(f) {
     const W = m.winner, L = m.loser, ws = n2(m.winnerScore), ls = n2(m.loserScore), mg = n2(m.margin);
     const wr = m.winnerRecordBefore, lr = m.loserRecordBefore;
     if (m.placementGame === 1) return pick([
-      () => `${W} is the ${f.season} SSL champion. The title game against ${L} finished ${ws}–${ls}.`,
+      () => `${W} is the ${f.season} ${SHORT} champion. The title game against ${L} finished ${ws}–${ls}.`,
       () => `Put ${W}'s name on the banner. ${W} beat ${L} ${ws}–${ls} for the ${f.season} championship.`,
       () => `The ${f.season} title belongs to ${W}, who beat ${L} ${ws}–${ls} when it mattered most.`,
     ]);
@@ -296,7 +297,7 @@ export function writeRecap(f) {
   function personalLine(p) {
     mentioned.add(`pb:${p.team}`);
     if (p.kind === "career-high") return pick([
-      () => `That ${n2(p.value)} is the best score of ${p.team}'s SSL career, topping ${n2(p.previous)}.`,
+      () => `That ${n2(p.value)} is the best score of ${p.team}'s ${SHORT} career, topping ${n2(p.previous)}.`,
       () => `${p.team} has never scored more than this ${n2(p.value)} (previous best: ${n2(p.previous)}).`,
       () => `Career high for ${p.team}: ${n2(p.value)}, up from ${n2(p.previous)}.`,
     ]);

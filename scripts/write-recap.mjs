@@ -1,7 +1,9 @@
 // Writes data/recaps/<season>-w<week>.json for the latest week (or: node scripts/write-recap.mjs 2026 13).
 // With ANTHROPIC_API_KEY set, Claude writes the narrative from the facts; otherwise the built-in writer does.
 import fs from "node:fs";
-import { weekFacts, writeRecap, latestWeek } from "../src/recap.js";
+const cfg = JSON.parse(fs.readFileSync("league.config.json", "utf8"));
+globalThis.LEAGUE = { config: cfg }; // recap.js reads the league name from here
+const { weekFacts, writeRecap, latestWeek } = await import("../src/recap.js");
 
 const games = JSON.parse(fs.readFileSync("data/games.json", "utf8"));
 const [s, w] = process.argv.slice(2).map(Number);
@@ -20,7 +22,7 @@ if (fs.existsSync(out) && !process.argv.includes("--force")) {
 const facts = weekFacts(games, season, week);
 let recap = writeRecap(facts);
 
-const PROMPT = `You're the columnist for the SSL, a fantasy football league of ten friends that's been running since 2017. Write this week's recap.
+const PROMPT = `You're the columnist for ${cfg.name}, a fantasy football league of ten friends. Write this week's recap.
 
 Voice: a sharp, funny sports columnist writing for people who all know each other. Confident, specific, a little trash talk — the kind friends give each other, never cruel. Vary your sentence rhythm. Have opinions.
 

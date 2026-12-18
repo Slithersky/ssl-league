@@ -1,4 +1,4 @@
-// SSL League stats engine — every number on the site is computed from games.json.
+// League stats engine — every number on the site is computed from games.json.
 // Pure functions, no dependencies: runs in the browser and in Node.
 
 export const round2 = (n) => Math.round(n * 100) / 100;
@@ -33,6 +33,22 @@ export function seasons(games) {
 
 export function teams(games) {
   return [...new Set(games.flatMap((g) => [g.team1, g.team2]))];
+}
+
+// Shared teams: two people running one team, e.g. { "Scott & Alex": ["Scott", "Alex"] }.
+// Season tables keep the shared team as one team. Career views (team pages, Prestige, head-to-head,
+// record-book and ranking filters) credit each person with its games.
+let SHARED = {};
+export function setShared(map) { SHARED = map ?? {}; }
+const personsOf = (t) => SHARED[t] ?? [t];
+export const isPerson = (team, person) => team === person || personsOf(team).includes(person);
+export function people(games) { return [...new Set(teams(games).flatMap(personsOf))]; }
+const expandSelf = (rows) => rows.flatMap((r) => personsOf(r.team).map((p) => (p === r.team ? r : { ...r, team: p, asTeam: r.team })));
+const expandBoth = (rows) => expandSelf(rows).flatMap((r) => personsOf(r.opp).map((o) => (o === r.opp ? r : { ...r, opp: o })));
+function personFinishes(games, season) {
+  const f = finishes(games, season), out = { ...f };
+  for (const [t, place] of Object.entries(f)) for (const p of personsOf(t)) if (!(p in f)) out[p] = place;
+  return out;
 }
 
 // A season is complete once its championship game is in.
@@ -104,13 +120,13 @@ export function seasonStandings(games, season) {
 // Prestige Power Rankings — same formula as the sheet:
 // (1 + 0.2*titles) * ((regWins/avgRegPct)*0.1 + (playoffWins/avgPlayoffPct)*0.2) / seasons
 export function prestige(games) {
-  const rows = teamRows(games);
-  const list = teams(games).map((team) => {
+  const rows = expandSelf(teamRows(games));
+  const list = people(games).map((team) => {
     const mine = rows.filter((r) => r.team === team);
     const reg = record(mine.filter((r) => r.type === "regular"));
     const po = record(mine.filter((r) => r.type === "playoff"));
     const yrs = [...new Set(mine.map((r) => r.season))];
-    const fins = yrs.map((y) => finishes(games, y)[team]).filter(Boolean);
+    const fins = yrs.map((y) => personFinishes(games, y)[team]).filter(Boolean);
     const titles = fins.filter((f) => f === 1).length;
     return {
       team, titles, reg, playoffs: po, seasons: yrs.length, seasonList: yrs,
@@ -129,8 +145,8 @@ export function prestige(games) {
 }
 
 // Streaks: regular season + playoffs (consolation excluded), carried across seasons, like the sheet.
-export function streaks(games, team) {
-  const rows = teamRows(games).filter((r) => r.team === team && r.type !== "consolation");
+export function streaks(games, team, asPerson = false) {
+  const rows = (asPerson ? expandSelf(teamRows(games)) : teamRows(games)).filter((r) => r.team === team && r.type !== "consolation");
   const best = { W: { len: 0, runs: [] }, L: { len: 0, runs: [] } };
   let cur = null;
   const close = () => {
@@ -154,8 +170,8 @@ export function currentStreaks(games) {
 }
 
 // Head-to-head between two teams.
-export function headToHead(games, a, b) {
-  const rows = teamRows(games).filter((r) => r.team === a && r.opp === b);
+export function headToHead(games, a, b, asPerson = false) {
+  const rows = (asPerson ? expandBoth(teamRows(games)) : teamRows(games)).filter((r) => r.team === a && r.opp === b);
   const bySeason = seasons(games)
     .map((y) => ({
       season: y,
@@ -173,7 +189,7 @@ export function headToHead(games, a, b) {
 
 // Team profile (the Team Inquiry tab).
 export function teamProfile(games, team) {
-  const rows = teamRows(games).filter((r) => r.team === team);
+  const rows = expandSelf(teamRows(games)).filter((r) => r.team === team);
   const yrs = [...new Set(rows.map((r) => r.season))];
   const perSeason = yrs.map((y) => {
     const s = rows.filter((r) => r.season === y);
@@ -182,7 +198,8 @@ export function teamProfile(games, team) {
       reg: record(s.filter((r) => r.type === "regular")),
       playoffs: record(s.filter((r) => r.type === "playoff")),
       madePlayoffs: s.some((r) => r.type === "playoff"),
-      finish: finishes(games, y)[team] ?? null,
+      finish: personFinishes(games, y)[team] ?? null,
+      asTeam: s.find((r) => r.asTeam)?.asTeam ?? null,
       sackoGame: s.some((r) => r.placementGame === 9),
       teamsInLeague: teams(games.filter((g) => g.season === y)).length,
     };
@@ -208,7 +225,8 @@ export function teamProfile(games, team) {
     worstRecord: by((s) => s.reg.pct, 1),
     highGame: hi,
     lowGame: lo,
-    streaks: streaks(games, team),
+    streaks: streaks(games, team, true),
+    coManaged: perSeason.filter((s) => s.asTeam).map((s) => ({ season: s.season, team: s.asTeam })),
     reg: record(rows.filter((r) => r.type === "regular")),
     playoffs: record(rows.filter((r) => r.type === "playoff")),
   };
@@ -216,7 +234,7 @@ export function teamProfile(games, team) {
 
 // Record book: top-N lists for a game type ("regular" or "playoff").
 export function recordBook(games, type, n = 10, team = null) {
-  const gs = games.filter((g) => g.type === type && (!team || g.team1 === team || g.team2 === team)).map((g) => {
+  const gs = games.filter((g) => g.type === type && (!team || isPerson(g.team1, team) || isPerson(g.team2, team))).map((g) => {
     const win = g.score1 >= g.score2;
     return {
       ...g,
@@ -225,7 +243,7 @@ export function recordBook(games, type, n = 10, team = null) {
       total: round2(g.score1 + g.score2), margin: round2(Math.abs(g.score1 - g.score2)),
     };
   });
-  const rows = teamRows(games.filter((g) => g.type === type)).filter((r) => !team || r.team === team);
+  const rows = teamRows(games.filter((g) => g.type === type)).filter((r) => !team || isPerson(r.team, team));
   const top = (arr, f, dir = -1) => arr.slice().sort((a, b) => dir * (f(a) - f(b))).slice(0, n);
   const decisive = gs.filter((g) => g.margin > 0);
   return {
@@ -456,55 +474,6 @@ export function seasonRatings(games) {
   return out.sort((a, b) => b.rating - a.rating).map((x, i) => ({ rank: i + 1, ...x }));
 }
 
-// Elo: a running power rating for every team, updated after every game (FiveThirtyEight NFL-style).
-//   start 1500 · K = 20 for every game, playoffs included · margin-of-victory multiplier with diminishing returns
-//   consolation games don't count · 25% reversion to 1500 between seasons
-//   a new combined team (e.g. "Scott & Alex") starts at the average of its owners' ratings
-export const ELO = { start: 1500, k: 20, playoffK: 20, revert: 0.25 };
-
-export function elo(games) {
-  const rating = {};
-  const history = []; // { season, week, team, elo, opp, result, delta }
-  const games2 = games.filter((g) => g.type !== "consolation");
-  let season = null;
-  const init = (t) => {
-    if (rating[t] != null) return;
-    const parts = t.split(" & ").filter((p) => rating[p] != null);
-    rating[t] = parts.length ? parts.reduce((s, p) => s + rating[p], 0) / parts.length : ELO.start;
-  };
-  for (const g of games2) {
-    if (g.season !== season) {
-      season = g.season;
-      for (const t of Object.keys(rating)) rating[t] = ELO.start + (1 - ELO.revert) * (rating[t] - ELO.start);
-    }
-    init(g.team1); init(g.team2);
-    const r1 = rating[g.team1], r2 = rating[g.team2];
-    const exp1 = 1 / (1 + 10 ** ((r2 - r1) / 400));
-    const s1 = g.score1 > g.score2 ? 1 : g.score1 < g.score2 ? 0 : 0.5;
-    const margin = Math.abs(g.score1 - g.score2);
-    const winnerDiff = s1 === 1 ? r1 - r2 : s1 === 0 ? r2 - r1 : 0;
-    const mult = s1 === 0.5 ? 1 : Math.log(margin / 10 + 1) * (2.2 / (winnerDiff * 0.001 + 2.2));
-    const d = (g.type === "playoff" ? ELO.playoffK : ELO.k) * mult * (s1 - exp1);
-    rating[g.team1] = r1 + d;
-    rating[g.team2] = r2 - d;
-    history.push({ season: g.season, week: g.week, type: g.type, team: g.team1, opp: g.team2, elo: rating[g.team1], delta: d, pf: g.score1, pa: g.score2 });
-    history.push({ season: g.season, week: g.week, type: g.type, team: g.team2, opp: g.team1, elo: rating[g.team2], delta: -d, pf: g.score2, pa: g.score1 });
-  }
-  const lastSeason = games.at(-1)?.season;
-  const active = new Set(games.filter((g) => g.season === lastSeason).flatMap((g) => [g.team1, g.team2]));
-  const teamsOut = Object.keys(rating).map((t) => {
-    const h = history.filter((x) => x.team === t);
-    const peak = h.reduce((a, b) => (b.elo > a.elo ? b : a));
-    const low = h.reduce((a, b) => (b.elo < a.elo ? b : a));
-    // change over the last 4 games
-    const prev = h.length > 4 ? h[h.length - 5].elo : h[0].elo - h[0].delta;
-    const now = active.has(t) ? rating[t] : h.at(-1).elo; // retired teams keep the rating from their last game
-    return { team: t, elo: now, active: active.has(t), peak, low, trend: active.has(t) ? now - prev : 0, games: h.length, last: h.at(-1) };
-  }).sort((a, b) => b.elo - a.elo);
-  const biggest = history.filter((x) => x.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
-  return { teams: teamsOut, history, biggest };
-}
-
 // Value over average (fantasy DVOA): each week, how far a team's score was above or below that
 // week's league average, as a %. No opponent adjustment, since in fantasy nobody can defend you.
 export function voaWeeks(games) {
@@ -531,4 +500,73 @@ export function voaSeason(games, season) {
     };
   });
   return out.sort((a, b) => b.voa - a.voa);
+}
+
+
+// ---------- Weekly winners: the team with the league-high score each week (money weeks) ----------
+// scope "regular" counts regular-season weeks only. A week counts once every game in it is final.
+export function weeklyWinners(games, scope = "regular") {
+  const weeks = new Map();
+  for (const g of games) {
+    if (scope === "regular" && g.type !== "regular") continue;
+    const k = `${g.season}-${g.week}`;
+    if (!weeks.has(k)) weeks.set(k, { season: g.season, week: g.week, rows: [] });
+    const w = weeks.get(k);
+    w.rows.push({ team: g.team1, score: g.score1 }, { team: g.team2, score: g.score2 });
+  }
+  const full = {}; // most teams seen in any week of that season = a complete week
+  for (const w of weeks.values()) full[w.season] = Math.max(full[w.season] ?? 0, w.rows.length);
+  const out = [];
+  for (const w of [...weeks.values()].sort((a, b) => a.season - b.season || a.week - b.week)) {
+    if (w.rows.length < full[w.season]) continue;
+    const rows = w.rows.slice().sort((a, b) => b.score - a.score);
+    const top = rows.filter((r) => r.score === rows[0].score);
+    const second = rows.find((r) => r.score < rows[0].score);
+    for (const t of top)
+      out.push({ season: w.season, week: w.week, team: t.team, score: t.score, share: 1 / top.length,
+        margin: second ? round2(t.score - second.score) : 0, runnerUp: second?.team ?? null });
+  }
+  return out;
+}
+
+export function weeklyWinnerTable(games, scope = "regular") {
+  const wins = weeklyWinners(games, scope);
+  const rows = Object.fromEntries(teams(games).map((t) => [t, { team: t, wins: 0, bySeason: {}, weeksPlayed: 0, best: null }]));
+  const played = {};
+  for (const g of games) if (scope !== "regular" || g.type === "regular") for (const t of [g.team1, g.team2]) played[t] = (played[t] ?? 0) + 1;
+  const complete = new Set(wins.map((w) => `${w.season}-${w.week}`));
+  for (const w of wins) {
+    const r = rows[w.team];
+    r.wins += w.share;
+    r.bySeason[w.season] = (r.bySeason[w.season] ?? 0) + w.share;
+    if (!r.best || w.score > r.best.score) r.best = w;
+  }
+  for (const g of games) if ((scope !== "regular" || g.type === "regular") && complete.has(`${g.season}-${g.week}`)) {
+    for (const t of [g.team1, g.team2]) rows[t].weeksPlayed++;
+  }
+  const list = Object.values(rows).map((r) => {
+    const seasons = Object.entries(r.bySeason).map(([s, n]) => ({ season: Number(s), n })).sort((a, b) => b.n - a.n || b.season - a.season);
+    return { ...r, pct: r.weeksPlayed ? r.wins / r.weeksPlayed : 0, bestSeason: seasons[0] ?? null };
+  }).sort((a, b) => b.wins - a.wins || b.pct - a.pct);
+  list.forEach((r, i) => { r.rank = i > 0 && list[i - 1].wins === r.wins ? list[i - 1].rank : i + 1; });
+  return { list, wins };
+}
+
+
+// Career VOA: every week a person ever played, against that week's league average. Shared teams credit both people.
+export function voaCareer(games) {
+  const w = voaWeeks(games).flatMap((x) => personsOf(x.team).map((p) => ({ ...x, person: p })));
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const out = [...new Set(w.map((x) => x.person))].map((team) => {
+    const mine = w.filter((x) => x.person === team);
+    const m = mean(mine.map((x) => x.voa));
+    const by = [...new Set(mine.map((x) => x.season))].map((season) => ({ season, voa: mean(mine.filter((x) => x.season === season).map((x) => x.voa)), weeks: mine.filter((x) => x.season === season).length }));
+    return {
+      team, voa: m, weeks: mine.length, seasons: by.length,
+      sd: Math.sqrt(mean(mine.map((x) => (x.voa - m) ** 2))),
+      best: by.reduce((a, b) => (b.voa > a.voa ? b : a)), worst: by.reduce((a, b) => (b.voa < a.voa ? b : a)),
+      latest: by.at(-1), bySeason: by,
+    };
+  });
+  return out.sort((a, b) => b.voa - a.voa).map((x, i) => ({ rank: i + 1, ...x }));
 }
