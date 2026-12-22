@@ -1616,38 +1616,39 @@ const views = {
     const champ = Object.entries(S.finishes(games, season)).find(([, f]) => f === 1)?.[0];
     const star = (t) => (t === champ ? ' <em class="gold-t" title="Champion">★</em>' : "");
     const pct = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n * 100).toFixed(1)}%`;
-    const allSeasons = S.seasons(games).flatMap((y) => S.voaSeason(games, y).map((t) => ({ ...t, season: y })));
-    const champOf = (t) => (Object.entries(S.finishes(games, t.season)).find(([, f]) => f === 1)?.[0] === t.team ? ' <em class="gold-t" title="Champion">★</em>' : "");
-    const bestEver = allSeasons.slice().sort((a, b) => b.voa - a.voa).slice(0, 5);
-    const worstEver = allSeasons.slice().sort((a, b) => a.voa - b.voa).slice(0, 5);
     return `<h1>Value over average</h1>
       <div class="controls"><select id="vy" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="vm" aria-label="Chart">${opts(["season", "rolling"], "season", (x) => (x === "season" ? "Season to date" : "Rolling 4 weeks"))}</select></div>
       <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Click a team to follow its line · ★ season champion</span></div>
         <svg id="voa-chart" class="elo-chart" role="img" aria-label="Value over average by week"></svg></div>
-      <div class="cols">
-        <div class="card"><table class="elo-t voa-t" data-sort><thead><tr><th>#</th><th>Team</th><th>VOA</th><th>Last 4</th><th>Record</th></tr></thead><tbody>
+      <div class="card wide scroll"><table class="elo-t voa-t" data-sort><thead><tr><th>#</th><th>Team</th><th>VOA</th><th>Last 4</th><th>Record</th></tr></thead><tbody>
           ${list.map((t, i) => `<tr data-team="${esc(t.team)}" tabindex="0"${i === 0 ? ' class="on"' : ""}><td>${i + 1}</td><td>${esc(t.team)}${star(t.team)}</td>
             <td><b class="${t.voa >= 0 ? "pos" : "neg"}">${pct(t.voa)}</b></td><td class="${t.last4 >= 0 ? "pos" : "neg"}">${pct(t.last4)}</td><td>${S.fmtRecord(t.rec)}</td></tr>`).join("")}
-        </tbody></table></div>
-        <aside>
-          <div class="card"><h3>Best seasons ever</h3><ol class="rec">${bestEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)}${champOf(t)} <em>${t.season}</em></span><b class="pos">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
-          <div class="card"><h3>Worst seasons ever</h3><ol class="rec">${worstEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)}${champOf(t)} <em>${t.season}</em></span><b class="neg">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
-        </aside>
-      </div>`;
+        </tbody></table></div>`;
   },
 
   voaCareer() {
     const list = dropHidden(S.voaCareer(games, MIN_PRESTIGE));
     const pct = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n * 100).toFixed(1)}%`;
     const cls = (n) => (n >= 0 ? "pos" : "neg");
+    const allSeasons = S.seasons(games).flatMap((y) => S.voaSeason(games, y).filter((t) => !HIDDEN.has(t.team)).map((t) => ({ ...t, season: y })));
+    const champOf = (t) => (Object.entries(S.finishes(games, t.season)).find(([, f]) => f === 1)?.[0] === t.team ? ' <em class="gold-t" title="Champion">★</em>' : "");
+    const bestEver = allSeasons.slice().sort((a, b) => b.voa - a.voa).slice(0, 5);
+    const worstEver = allSeasons.slice().sort((a, b) => a.voa - b.voa).slice(0, 5);
     return `<h1>Value over average</h1>
-      <div class="controls"><select id="vy" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], "all", (x) => (x === "all" ? "All-time" : x))}</select></div>
-      <div class="card wide scroll"><h3>Career</h3><table class="stack"><thead><tr><th>#</th><th>Manager</th><th>Career VOA</th><th>Weeks</th><th>Seasons</th><th>Best season</th><th>Worst season</th><th>Latest</th></tr></thead><tbody>
-        ${list.map((t, i) => `${t.rank == null && (i === 0 || list[i - 1].rank != null) ? `<tr><td colspan="8" class="muted">Fewer than ${MIN_PRESTIGE} seasons (not ranked)</td></tr>` : ""}<tr><td>${t.rank ?? "–"}</td><td>${teamLink(t.team)}</td><td><b class="${cls(t.voa)}">${pct(t.voa)}</b></td><td>${t.weeks}</td><td>${t.seasons}</td>
+      <div class="controls"><select id="vy" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], "all", (x) => (x === "all" ? "All-time" : x))}</select>
+        <select id="vcm" aria-label="Chart">${opts(["career", "each"], "career", (x) => (x === "career" ? "Career to date" : "Each season"))}</select></div>
+      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Click a manager to follow their line · career line starts at a manager's ${ord(CAREER_CHART_FROM)} season</span></div>
+        <svg id="voa-chart" class="elo-chart" role="img" aria-label="Career value over average by season"></svg></div>
+      <div class="card wide scroll"><h3>Career</h3><table class="stack vc-t elo-t"><thead><tr><th>#</th><th>Manager</th><th>Career VOA</th><th>Weeks</th><th>Seasons</th><th>Best season</th><th>Worst season</th><th>Latest</th></tr></thead><tbody>
+        ${list.map((t, i) => `${t.rank == null && (i === 0 || list[i - 1].rank != null) ? `<tr><td colspan="8" class="muted">Fewer than ${MIN_PRESTIGE} seasons (not ranked)</td></tr>` : ""}<tr data-team="${esc(t.team)}" tabindex="0"><td>${t.rank ?? "–"}</td><td>${esc(t.team)}</td><td><b class="${cls(t.voa)}">${pct(t.voa)}</b></td><td>${t.weeks}</td><td>${t.seasons}</td>
           <td><span class="${cls(t.best.voa)}">${pct(t.best.voa)}</span> <em>${t.best.season}</em></td><td><span class="${cls(t.worst.voa)}">${pct(t.worst.voa)}</span> <em>${t.worst.season}</em></td>
           <td>${t.latest.season === CURRENT ? `<span class="${cls(t.latest.voa)}">${pct(t.latest.voa)}</span> <em>${t.latest.season}</em>` : "–"}</td></tr>`).join("")}
       </tbody></table></div>
+      <div class="cols">
+        <div class="card"><h3>Best seasons ever</h3><ol class="rec">${bestEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)}${champOf(t)} <em>${t.season}</em></span><b class="pos">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
+        <div class="card"><h3>Worst seasons ever</h3><ol class="rec">${worstEver.map((t, i) => `<li><i>${i + 1}</i><span>${teamLink(t.team)}${champOf(t)} <em>${t.season}</em></span><b class="neg">${pct(t.voa)}</b><small>${S.fmtRecord(t.rec)}</small></li>`).join("")}</ol></div>
+      </div>
       <p class="muted small">Every regular-season and playoff week a manager has played, scored against that week's league average. Co-managed seasons count for each manager.${MIN_PRESTIGE ? ` Managers need ${MIN_PRESTIGE} seasons to be ranked.` : ""}</p>`;
   },
 
@@ -1663,44 +1664,71 @@ const views = {
   },
 };
 
-// ---------- VOA chart: season-to-date or rolling 4-week value over average ----------
-function voaChart(season) {
+// ---------- VOA charts: one line per team, the selected one highlighted ----------
+// all: [{ team, pts: [{ x, v }] }], xs: every x value in order, tick: label for an x value
+function drawLines(svg, xs, all, sel, tick = (x) => x) {
+  const vals = all.flatMap((a) => a.pts.map((p) => p.v));
+  const lo = Math.min(-0.1, ...vals) - 0.02, hi = Math.max(0.1, ...vals) + 0.02;
+  const W = svg.clientWidth || 800, H = Math.max(220, Math.min(340, W * 0.4)), L = 46, R = 10, T = 10, B = 26;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const x = (k) => L + (xs.indexOf(k) / Math.max(1, xs.length - 1)) * (W - L - R);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let out = "";
+  for (let v = Math.ceil(lo * 10) / 10; v <= hi; v += 0.1) out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid${Math.abs(v) < 1e-9 ? " mid" : ""}"/><text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${v > 0 ? "+" : ""}${Math.round(v * 100)}%</text>`;
+  xs.forEach((k, i) => { if (W > 520 || xs.length < 12 || i % 2 === 0) out += `<text x="${x(k)}" y="${H - 8}" class="ax" text-anchor="middle">${tick(k)}</text>`; });
+  const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.x).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+  for (const a of all) if (a.team !== sel && a.pts.length) out += `<path d="${path(a.pts)}" class="ln"/>`;
+  const sp = all.find((a) => a.team === sel)?.pts ?? [];
+  if (sp.length) out += `<path d="${path(sp)}" class="ln sel"/><circle cx="${x(sp.at(-1).x)}" cy="${y(sp.at(-1).v)}" r="4" class="dot"/>`;
+  svg.innerHTML = out;
+  return sp.at(-1) ?? null;
+}
+const pctS = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}%`;
+// Wire up a chart: redraw on resize, on the mode select, and when a table row is picked.
+function lineChart(rowSel, modeId, draw) {
   const svg = $("voa-chart");
   if (!svg) return;
+  const rows = [...document.querySelectorAll(rowSel)];
+  let mode = $(modeId)?.value, sel = rows[0]?.dataset.team, ro;
+  const redraw = () => {
+    if (!svg.isConnected) { ro?.disconnect(); return; }
+    draw(svg, mode, sel);
+    rows.forEach((r) => r.classList.toggle("on", r.dataset.team === sel));
+  };
+  ro = new ResizeObserver(redraw); ro.observe(svg);
+  $(modeId)?.addEventListener("change", (e) => { mode = e.target.value; redraw(); });
+  rows.forEach((r) => {
+    const pick = () => { sel = r.dataset.team; redraw(); };
+    r.addEventListener("click", pick);
+    r.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+  });
+}
+
+// Season chart: season-to-date or rolling 4-week value over average, by week.
+function voaChart(season) {
   const list = S.voaSeason(games, Number(season));
   const weeks = [...new Set(list.flatMap((t) => t.weeks.map((w) => w.week)))].sort((a, b) => a - b);
-  let mode = "season", sel = list[0].team, ro;
-  const seriesFor = (t) => t.weeks.map((w, i) => {
-    const win = mode === "season" ? t.weeks.slice(0, i + 1) : t.weeks.slice(Math.max(0, i - 3), i + 1);
-    return { week: w.week, v: win.reduce((s, x) => s + x.voa, 0) / win.length };
+  lineChart(".voa-t tr[data-team]", "vm", (svg, mode, sel) => {
+    const all = list.map((t) => ({ team: t.team, pts: t.weeks.map((w, i) => {
+      const win = mode === "season" ? t.weeks.slice(0, i + 1) : t.weeks.slice(Math.max(0, i - 3), i + 1);
+      return { x: w.week, v: win.reduce((s, x) => s + x.voa, 0) / win.length };
+    }) }));
+    const last = drawLines(svg, weeks, all, sel);
+    if (last) $("voa-title").textContent = `${sel} · ${pctS(last.v)} ${mode === "season" ? "season to date" : "last 4 weeks"}`;
   });
-  function draw() {
-    if (!svg.isConnected) { ro?.disconnect(); return; }
-    const all = list.map((t) => ({ team: t.team, pts: seriesFor(t) }));
-    const vals = all.flatMap((a) => a.pts.map((p) => p.v));
-    const lo = Math.min(-0.1, ...vals) - 0.02, hi = Math.max(0.1, ...vals) + 0.02;
-    const W = svg.clientWidth || 800, H = Math.max(220, Math.min(340, W * 0.4)), L = 46, R = 10, T = 10, B = 26;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
-    const x = (wk) => L + ((weeks.indexOf(wk)) / Math.max(1, weeks.length - 1)) * (W - L - R);
-    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-    let out = "";
-    for (let v = Math.ceil(lo * 10) / 10; v <= hi; v += 0.1) out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid${Math.abs(v) < 1e-9 ? " mid" : ""}"/><text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${v > 0 ? "+" : ""}${Math.round(v * 100)}%</text>`;
-    for (const wk of weeks) if (W > 520 || wk % 2) out += `<text x="${x(wk)}" y="${H - 8}" class="ax" text-anchor="middle">${wk}</text>`;
-    const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.week).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
-    for (const a of all) if (a.team !== sel) out += `<path d="${path(a.pts)}" class="ln"/>`;
-    const sp = all.find((a) => a.team === sel).pts;
-    out += `<path d="${path(sp)}" class="ln sel"/><circle cx="${x(sp.at(-1).week)}" cy="${y(sp.at(-1).v)}" r="4" class="dot"/>`;
-    svg.innerHTML = out;
-    const v = sp.at(-1).v;
-    $("voa-title").textContent = `${sel} · ${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}% ${mode === "season" ? "season to date" : "last 4 weeks"}`;
-    document.querySelectorAll(".voa-t tr[data-team]").forEach((r) => r.classList.toggle("on", r.dataset.team === sel));
-  }
-  ro = new ResizeObserver(draw); ro.observe(svg);
-  $("vm")?.addEventListener("change", (e) => { mode = e.target.value; draw(); });
-  document.querySelectorAll(".voa-t tr[data-team]").forEach((r) => {
-    const pickRow = () => { sel = r.dataset.team; draw(); };
-    r.addEventListener("click", pickRow);
-    r.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickRow(); } });
+}
+
+// Career chart: career VOA to date after each season (from a manager's 3rd season, before that one good or bad year swings it), or each season on its own.
+const CAREER_CHART_FROM = 3;
+function voaCareerChart(list) {
+  lineChart(".vc-t tr[data-team]", "vcm", (svg, mode, sel) => {
+    const all = list.map((t) => {
+      let w = 0, sum = 0;
+      const pts = t.bySeason.map((s, i) => { w += s.weeks; sum += s.voa * s.weeks; return { x: s.season, v: mode === "each" ? s.voa : sum / w, n: i + 1 }; });
+      return { team: t.team, pts: mode === "each" ? pts : pts.filter((p) => p.n >= CAREER_CHART_FROM) };
+    });
+    const last = drawLines(svg, SEASONS, all, sel, (y) => `’${String(y).slice(2)}`);
+    $("voa-title").textContent = last ? `${sel} · ${pctS(last.v)} ${mode === "each" ? `in ${last.x}` : `career through ${last.x}`}` : `${sel} · not enough seasons yet`;
   });
 }
 
@@ -1732,7 +1760,7 @@ function render() {
   go("rk", (e) => (location.hash = e.target.value === "all" ? "rankings" : `rankings-${slug(e.target.value)}`));
   go("rs", (e) => (location.hash = `home-${e.target.value}`));
   go("rw", (e) => (location.hash = `home-${$("rs").value}-${e.target.value}`));
-  if (view === "voa") voaChart(arg || CURRENT);
+  if (view === "voa") { if (arg === "all") voaCareerChart(dropHidden(S.voaCareer(games, MIN_PRESTIGE))); else voaChart(arg || CURRENT); }
   go("vy", (e) => (location.hash = `voa-${e.target.value}`));
   const hh = () => (location.hash = `h2h-${slug($("ha").value)}--${slug($("hb").value)}`);
   go("ha", hh); go("hb", hh);
