@@ -7144,5 +7144,41 @@
   "team2": "Ben",
   "score1": 140.12,
   "score2": 163.3
+ },
+ {
+  "season": 2026,
+  "week": 15,
+  "type": "playoff",
+  "team1": "Adam",
+  "team2": "Bram",
+  "score1": 118.22,
+  "score2": 88.84
+ },
+ {
+  "season": 2026,
+  "week": 15,
+  "type": "playoff",
+  "team1": "Eric",
+  "team2": "Simon",
+  "score1": 152.42,
+  "score2": 86.36
+ },
+ {
+  "season": 2026,
+  "week": 15,
+  "type": "consolation",
+  "team1": "Scott & Alex",
+  "team2": "Ryan",
+  "score1": 103.44,
+  "score2": 124.94
+ },
+ {
+  "season": 2026,
+  "week": 15,
+  "type": "consolation",
+  "team1": "Ben",
+  "team2": "Danny",
+  "score1": 109.12,
+  "score2": 149.18
  }
 ]
