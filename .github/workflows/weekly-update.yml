@@ -2,7 +2,8 @@ name: Weekly ESPN update
 
 on:
   schedule:
-    - cron: "0 14 * * 2"   # Tuesdays 8am Central (14:00 UTC) — after Monday Night Football
+    - cron: "23 12 * * 2"  # Tuesdays 6:23am Central (12:23 UTC; 7:23 during daylight time): after Monday Night Football
+    - cron: "23 12 * * 4"  # Thursdays, same time: picks up stat corrections finalized Wednesday
   workflow_dispatch:        # adds a "Run workflow" button for manual runs
 
 permissions:
@@ -22,6 +23,7 @@ jobs:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
       - name: Write weekly recap
+        if: github.event.schedule != '23 12 * * 4'  # the Thursday corrections run keeps Tuesday's recap
         run: node scripts/write-recap.mjs
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # optional — without it, the built-in recap writer is used
@@ -32,5 +34,5 @@ jobs:
           git config user.name "league-bot"
           git config user.email "league-bot@users.noreply.github.com"
           git add data docs
-          git diff --cached --quiet || git commit -m "Week update $(date +%F)"
+          git diff --cached --quiet || git commit -m "${{ github.event.schedule == '23 12 * * 4' && 'Stat corrections' || 'Week update' }} $(date +%F)"
           git push

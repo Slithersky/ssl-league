@@ -40,6 +40,10 @@ const MIN_PRESTIGE = window.LEAGUE.config?.prestigeMinSeasons ?? 0; // seasons n
 const WW = window.LEAGUE.config?.weeklyWinner?.enabled ? window.LEAGUE.config.weeklyWinner : null; // weekly high-score money stat
 const WW_LABEL = WW?.label ?? "Weekly winner";
 const CURRENT = SEASONS.at(-1); // highlighted in the record book until next season starts
+// Champion mark: a small trophy for leagues that set "champIcon": "trophy" (SSL's gold-football trophy), a gold star otherwise.
+const TROPHY = `<svg class="tro" viewBox="0 0 20 26" aria-hidden="true"><ellipse class="g" cx="10" cy="6.4" rx="7" ry="4.5" transform="rotate(-30 10 6.4)"/><path class="l" d="M6.4 8.6 13.6 4.2M8.4 6.4l1 1.5M10.1 5.4l1 1.5M11.8 4.4l1 1.5"/><path class="g" d="M8.9 11.2h2.2l1.5 3.4H7.4z"/><rect class="b" x="3.4" y="14.6" width="13.2" height="1.6" rx=".4"/><rect class="b" x="4.8" y="16.2" width="1.8" height="5"/><rect class="b" x="13.4" y="16.2" width="1.8" height="5"/><path class="b" d="M3 21.2h14l1.4 3.8H1.6z"/></svg>`;
+const CHAMP_ICON = window.LEAGUE.config?.champIcon === "trophy" ? TROPHY : "★";
+const champMark = (n = 1, title = "Champion") => (n > 0 ? ` <em class="gold-t champ-m" title="${title}">${CHAMP_ICON.repeat(n)}</em>` : "");
 const MOVES = window.LEAGUE.moves ?? null; // pickups, drops and trades (only for leagues with data/trades-raw.json)
 const peopleOf = (t) => SHARED_TEAMS[t] ?? [t];
 const signed = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}`;
@@ -143,14 +147,24 @@ const views = {
     const st0 = S.seasonStandings(games, Number(season)), st = done ? st0 : bySeed(Number(season), st0);
     const TN = st.some((s) => teamNameOf(Number(season), s.team)); // team names on file for this season
     const MED = S.medianCounts(Number(season)); // record includes the weekly vs. median game
+    // Finished seasons mark the finish by tier: champion, 2nd and 3rd, made the playoffs, missed them, last place.
+    const lastPlace = Math.max(...st.map((s) => s.finish ?? 0));
+    const finishTier = (s) =>
+      s.finish === 1 ? `<span class="fpill f1" title="Champion">${CHAMP_ICON === "★" ? "★" : TROPHY} 1st</span>`
+      : s.finish === 2 ? `<span class="fpill f2" title="Runner-up">2nd</span>`
+      : s.finish === 3 ? `<span class="fpill f3" title="Third place">3rd</span>`
+      : s.playoffs.games ? `<span class="fpill fpo" title="Made the playoffs">${ord(s.finish)}</span>`
+      : s.finish === lastPlace ? `<span class="fpill fsk" title="${esc(SK_LABEL)}">${ord(s.finish)} · ${esc(SK_LABEL)}</span>`
+      : ord(s.finish);
     return `<h1>${season} standings</h1>
       <div class="controls"><select id="ss">${opts(SEASONS.slice().reverse(), season)}</select></div>
       <div class="card wide scroll"><table class="stack" data-sort><thead><tr>
         <th>${done ? "Finish" : "#"}</th>${SD ? "<th>Seed</th>" : ""}${TN ? "<th>Team</th><th>Owner</th>" : "<th>Team</th>"}<th>Record</th>${MED ? "<th>Head-to-head</th><th>vs. median</th>" : ""}<th>Pct</th>${MED ? "" : "<th>vs. median</th>"}<th>All-play</th><th>PF</th><th>PF avg</th><th>PA</th><th>Playoffs</th></tr></thead><tbody>
-      ${st.map((s, i) => `<tr><td>${done ? ord(s.finish) : i + 1}</td>${SD ? `<td>${SD[s.team]?.seed ?? "–"}${SD[s.team]?.seed && SD[s.team].seed <= NB ? " <em>bye</em>" : ""}</td>` : ""}${TN ? `<td>${esc(teamNameOf(Number(season), s.team) ?? "–")}</td><td>${teamLink(s.team)}</td>` : `<td>${teamLink(s.team)}</td>`}<td>${S.fmtRecord(s.official)}</td>${MED ? `<td>${S.fmtRecord(s.reg)}</td><td>${s.vsLeague ? `${s.vsLeague.w}-${s.vsLeague.l}` : "–"}</td>` : ""}<td>${p3(s.official.pct)}</td>
+      ${st.map((s, i) => `<tr><td>${done ? finishTier(s) : i + 1}</td>${SD ? `<td>${SD[s.team]?.seed ?? "–"}${SD[s.team]?.seed && SD[s.team].seed <= NB ? " <em>bye</em>" : ""}</td>` : ""}${TN ? `<td>${esc(teamNameOf(Number(season), s.team) ?? "–")}</td><td>${teamLink(s.team)}</td>` : `<td>${teamLink(s.team)}</td>`}<td>${S.fmtRecord(s.official)}</td>${MED ? `<td>${S.fmtRecord(s.reg)}</td><td>${s.vsLeague ? `${s.vsLeague.w}-${s.vsLeague.l}` : "–"}</td>` : ""}<td>${p3(s.official.pct)}</td>
         ${MED ? "" : `<td>${s.vsLeague ? `${s.vsLeague.w}-${s.vsLeague.l}` : "–"}</td>`}<td>${s.allPlay ? S.fmtRecord(s.allPlay) : "–"}</td>
         <td>${f2(s.reg.pf)}</td><td>${f2(s.reg.pfAvg)}</td><td>${f2(s.reg.pa)}</td><td>${s.playoffs.games ? S.fmtRecord(s.playoffs) : "–"}</td></tr>`).join("")}
       </tbody></table></div>
+      ${done ? `<p class="small tiers"><span class="fpill f1">Champion</span> <span class="fpill f2">Top 3</span> <span class="fpill fpo">Made the playoffs</span> <span class="fpill fsk">${esc(SK_LABEL)}</span></p>` : ""}
       <p class="muted small">${SD ? "Seeds are ESPN's own; division winners can be seeded above a better record. " : ""}${MED ? "Record is head-to-head plus the weekly vs. median game. " : ""}vs. median: a win each week you outscore the league median. All-play: your score against every team, every week.</p>`;
   },
 
@@ -178,7 +192,7 @@ const views = {
       </div>
       <div class="cols team-cols">
         <div><div class="card"><h3>Finish by season</h3>
-          ${p.perSeason.map((s) => `<div class="fin"><span>${s.season}</span><div class="bar"><i style="width:${s.finish ? ((s.teamsInLeague + 1 - s.finish) / s.teamsInLeague) * 100 : 0}%" class="${s.finish === 1 ? "gold" : ""}"></i></div><b>${s.finish ? ord(s.finish) : "in progress"}${s.finish === 1 ? ' <em class="gold-t" title="Champion">★</em>' : ""}</b><em>${S.fmtRecord(s.official)}</em></div>`).join("")}
+          ${p.perSeason.map((s) => `<div class="fin"><span>${s.season}</span><div class="bar"><i style="width:${s.finish ? ((s.teamsInLeague + 1 - s.finish) / s.teamsInLeague) * 100 : 0}%" class="${s.finish === 1 ? "gold" : ""}"></i></div><b>${s.finish ? ord(s.finish) : "in progress"}${s.finish === 1 ? champMark() : ""}</b><em>${S.fmtRecord(s.official)}</em></div>`).join("")}
         </div>
         ${(() => {
         const rows = p.perSeason.filter((s) => teamNameOf(s.season, s.asTeam ?? name)).slice().reverse();
@@ -190,9 +204,9 @@ const views = {
           const order = ["QB", "RB", "WR", "TE", "FLEX", "OP", "D/ST", "K"];
           const rows = lineup.slice().sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
           const won = (y) => Object.entries(S.finishes(games, y)).some(([t, f]) => f === 1 && S.isPerson(t, name));
-          const stars = (p) => { const n = p.seasons.filter(won).length; return n ? ` <em class="gold-t" title="${n === 1 ? "Champion" : `${n}-time champion`} with ${esc(name)}">${"★".repeat(n)}</em>` : ""; };
+          const stars = (p) => { const n = p.seasons.filter(won).length; return champMark(n, `${n === 1 ? "Champion" : `${n}-time champion`} with ${esc(name)}`); };
           const span = (s) => (s.length === 1 ? String(s[0]) : s.at(-1) - s[0] === s.length - 1 ? `’${String(s[0]).slice(2)}–’${String(s.at(-1)).slice(2)}` : yrs(s)); // a range only when the seasons are back to back
-          return `<div class="card"><h3>All-time team</h3><table class="atteam"><tbody>${rows.map((p) => `<tr><td class="muted">${esc(p.slot)}</td><td>${esc(p.name)}${p.slot !== p.pos ? ` <em class="muted">${esc(p.pos)}</em>` : ""}${stars(p)}</td><td>${f2(p.pts)}</td><td class="muted">${p.starts} starts · ${span(p.seasons)}</td></tr>`).join("")}</tbody></table><p class="muted small">Most points in ${esc(name)}'s starting lineup across every season since ${MOVES.seasons[0]}. <em class="gold-t">★</em> a title season together.</p></div>`;
+          return `<div class="card"><h3>All-time team</h3><table class="atteam"><tbody>${rows.map((p) => `<tr><td class="muted">${esc(p.slot)}</td><td>${esc(p.name)}${p.slot !== p.pos ? ` <em class="muted">${esc(p.pos)}</em>` : ""}${stars(p)}</td><td>${f2(p.pts)}</td><td class="muted">${p.starts} starts · ${span(p.seasons)}</td></tr>`).join("")}</tbody></table><p class="muted small">Most points in ${esc(name)}'s starting lineup across every season since ${MOVES.seasons[0]}. ${CHAMP_ICON} a title season together.</p></div>`;
         })()}
         </div>
         <div><div class="card"><h3>Career notes</h3><dl>
@@ -330,11 +344,11 @@ const views = {
         <select id="mtm" aria-label="Team">${opts(["all", ...ALL_TEAMS], team, (x) => (x === "all" ? "All teams" : x))}</select>
       </div>
       <p class="muted">${esc(label)}</p>
-      ${MOVES.hof && season === "all" ? `<h2 class="sub">Hall of Fame</h2><p class="muted small">The best single seasons at each position: points scored while in a manager's starting lineup, regular season and playoffs. <em class="gold-t">★</em> won the title that year. <span class="cur-key">${CURRENT}</span> still in progress.</p>
+      ${MOVES.hof && season === "all" ? `<h2 class="sub">Hall of Fame</h2><p class="muted small">The best single seasons at each position: points scored while in a manager's starting lineup, regular season and playoffs. ${CHAMP_ICON} won the title that year. <span class="cur-key">${CURRENT}</span> still in progress.</p>
       <div class="grid hof-grid">${Object.entries(MOVES.hof).map(([pos, list]) => {
         const l = list.filter((x) => mine(x.team)).slice(0, 5); // all-time only
         const champ = (x) => S.finishes(games, x.season)[x.team] === 1;
-        return `<div class="card"><h3>${esc(pos)}</h3>${l.length ? `<ol class="rec">${l.map((x, i) => `<li${cur(x)}><i>${i + 1}</i><span>${esc(x.name)}${champ(x) ? ' <em class="gold-t" title="Won the title">★</em>' : ""} <em>${x.season}</em></span><b>${f2(x.pts)}</b><small>${teamLink(x.team)} · ${x.starts} starts · ${f2(x.pts / x.starts)} a start</small></li>`).join("")}</ol>` : `<p class="muted">None yet.</p>`}</div>`;
+        return `<div class="card"><h3>${esc(pos)}</h3>${l.length ? `<ol class="rec">${l.map((x, i) => `<li${cur(x)}><i>${i + 1}</i><span>${esc(x.name)}${champ(x) ? champMark(1, "Won the title") : ""} <em>${x.season}</em></span><b>${f2(x.pts)}</b><small>${teamLink(x.team)} · ${x.starts} starts · ${f2(x.pts / x.starts)} a start</small></li>`).join("")}</ol>` : `<p class="muted">None yet.</p>`}</div>`;
       }).join("")}</div>` : ""}
       <h2 class="sub">Pickups</h2><p class="muted small">Pickups are graded on points above replacement: each week he started, his score minus what a low-end starter at his position scored that week (the average of the bottom third of starters there), which puts every position on one scale. Kickers and defenses are left out, since they get streamed every week. Drops show what he would have added to the team that cut him: each week after the drop, his score minus the lowest-scoring player that team actually started at a spot he could fill, as if they'd kept starting him, good weeks and bad. Weeks he sat on waivers unclaimed can't be counted. Regular season and playoffs only.</p>
       <div class="grid">
@@ -393,12 +407,12 @@ const views = {
     season = Number(season);
     const list = S.voaSeason(games, season);
     const champ = Object.entries(S.finishes(games, season)).find(([, f]) => f === 1)?.[0];
-    const star = (t) => (t === champ ? ' <em class="gold-t" title="Champion">★</em>' : "");
+    const star = (t) => (t === champ ? champMark() : "");
     const pct = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n * 100).toFixed(1)}%`;
     return `<h1>Value over average</h1>
       <div class="controls"><select id="vy" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="vm" aria-label="Chart">${opts(["season", "rolling"], "season", (x) => (x === "season" ? "Season to date" : "Rolling 4 weeks"))}</select></div>
-      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Hover a line to see who it is, click to follow it · ★ season champion</span></div>
+      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Hover a line to see who it is, click to follow it · ${CHAMP_ICON} season champion</span></div>
         <svg id="voa-chart" class="elo-chart" role="img" aria-label="Value over average by week"></svg></div>
       <div class="card wide scroll"><table class="elo-t voa-t" data-sort><thead><tr><th>#</th><th>Team</th><th>VOA</th><th>Last 4</th><th>Record</th></tr></thead><tbody>
           ${list.map((t, i) => `<tr data-team="${esc(t.team)}" tabindex="0"${i === 0 ? ' class="on"' : ""}><td>${i + 1}</td><td>${esc(t.team)}${star(t.team)}</td>
@@ -411,7 +425,7 @@ const views = {
     const pct = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n * 100).toFixed(1)}%`;
     const cls = (n) => (n >= 0 ? "pos" : "neg");
     const allSeasons = S.seasons(games).flatMap((y) => S.voaSeason(games, y).filter((t) => !HIDDEN.has(t.team)).map((t) => ({ ...t, season: y })));
-    const champOf = (t) => (Object.entries(S.finishes(games, t.season)).find(([, f]) => f === 1)?.[0] === t.team ? ' <em class="gold-t" title="Champion">★</em>' : "");
+    const champOf = (t) => (Object.entries(S.finishes(games, t.season)).find(([, f]) => f === 1)?.[0] === t.team ? champMark() : "");
     const bestEver = allSeasons.slice().sort((a, b) => b.voa - a.voa).slice(0, 5);
     const worstEver = allSeasons.slice().sort((a, b) => a.voa - b.voa).slice(0, 5);
     return `<h1>Value over average</h1>
@@ -436,7 +450,7 @@ const views = {
     const max = Math.max(...p.map((t) => t.score));
     return `<h1>Prestige power rankings</h1>
       <div class="card wide">${p.map((t, i) => `${t.rank == null && (i === 0 || p[i - 1].rank != null) ? `<h3 class="muted">Fewer than ${MIN_PRESTIGE} seasons</h3>` : ""}
-        <div class="pr"><i>${t.rank ?? "–"}</i><span>${teamLink(t.team)}${"★".repeat(t.titles) ? ` <em class="gold-t">${"★".repeat(t.titles)}</em>` : ""}</span>
+        <div class="pr"><i>${t.rank ?? "–"}</i><span>${teamLink(t.team)}${champMark(t.titles, `${t.titles}-time champion`)}</span>
         <div class="bar"><i style="width:${(t.score / max) * 100}%"></i></div><b>${t.score.toFixed(2)}</b>
         <small>${S.fmtRecord(t.reg)} · PO ${S.fmtRecord(t.playoffs)} · avg finish ${t.avgFinish ? t.avgFinish.toFixed(1) : "–"} · ${t.seasons} yr</small></div>`).join("")}
       </div>`;
