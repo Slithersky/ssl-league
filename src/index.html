@@ -29,8 +29,8 @@ header{color:var(--chalk);background:repeating-linear-gradient(90deg,transparent
 .wordmark{margin:0;font:400 clamp(26px,4.6vw,46px)/1 Graduate,serif;color:var(--chalk);letter-spacing:1px;text-shadow:0 2px 0 rgba(0,0,0,.25)}.wordmark a{color:inherit;text-decoration:none!important}
 .wordmark .logo{height:clamp(40px,7vw,62px);width:auto;display:block}.wordmark a:has(.logo){display:flex;align-items:center;gap:14px}.wm-sub{font:400 clamp(16px,3vw,30px)/1.1 "Open Sans",Inter,system-ui,sans-serif;color:var(--gold)}
 .top p{margin:8px 0 0;font-size:14px;color:var(--sub);letter-spacing:.3px}
-nav{max-width:1240px;margin:auto;padding:8px 12px 0;display:flex;gap:2px;overflow-x:auto}
-nav a{flex:none;color:var(--chalk);opacity:.78;padding:10px 12px 12px;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:4px solid transparent;margin-bottom:-4px}
+nav{max-width:1240px;margin:auto;padding:8px 12px 0;display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+nav a{flex:none;color:var(--chalk);opacity:.78;padding:10px 12px 8px;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:4px solid transparent}
 nav a:hover{opacity:1;text-decoration:none}nav a.on{opacity:1;border-color:var(--chalk)}
 @media(max-width:600px){.crest{width:56px;height:64px}.top{gap:12px;padding-top:16px}}
 </style>
@@ -50,7 +50,7 @@ main{max-width:1240px;margin:auto;padding:24px 16px 60px}
 .cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
-table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px}
+table{width:100%;border-collapse:collapse;font-size:15px}th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:inherit}th[aria-sort=ascending]::after{content:" ▲";font-size:10px}th[aria-sort=descending]::after{content:" ▼";font-size:10px}.sortm{display:none;margin:0 0 8px}th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px}
 td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}tr.cut td{border-bottom:2px dashed var(--red2)}
 .controls,.team-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.team-head h1{margin:0 8px 0 0}
 select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -66,7 +66,7 @@ select:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .streak{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}.streak.W b{color:var(--pos)}.streak.L b{color:var(--neg)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
 .figs div{background:var(--red);color:#fff;border-radius:10px;padding:16px 18px}.figs b{display:block;font:800 40px/1 "Barlow Condensed",sans-serif}.figs span{font-size:14px;opacity:.9}
-.fin{display:grid;grid-template-columns:44px minmax(0,1fr) 84px 54px;gap:10px;align-items:center;padding:4px 0;font-size:14px}.fin em{color:var(--mut);font-style:normal}
+.fin{display:grid;grid-template-columns:44px minmax(0,1fr) 84px 54px;gap:10px;align-items:center;padding:4px 0;font-size:14px}.fin em{color:var(--mut);font-style:normal}.fin em.gold-t{color:var(--gold)}
 .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--bar);border-radius:7px}.bar i.gold{background:var(--gold)}
 dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px}dt{color:var(--mut)}dd{margin:0}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:10px}.vs b{display:block;font:800 clamp(54px,10vw,88px)/1 "Barlow Condensed",sans-serif;color:var(--red2)}.vs .mid{font-size:15px}
@@ -110,7 +110,7 @@ h2.sub{margin:26px 0 4px;font-size:20px}
 .hof-badge{background:var(--gold);color:#141414!important;font-weight:600;font-size:14px;padding:6px 12px;border-radius:20px;text-decoration:none!important}
 .pr{display:grid;grid-template-columns:28px minmax(0,9em) minmax(0,1fr) 48px;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .pr>i{font:800 22px "Barlow Condensed",sans-serif;font-style:normal;color:var(--mut)}.pr small{grid-column:2/5;color:var(--mut);font-size:13px}.gold-t{color:var(--gold);font-style:normal}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.pr{grid-template-columns:24px minmax(0,1fr) 44px}.pr .bar{display:none}.pr small{grid-column:2/4}}
+@media(max-width:600px){.sortm{display:inline-block}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.pr{grid-template-columns:24px minmax(0,1fr) 44px}.pr .bar{display:none}.pr small{grid-column:2/4}}
 </style>
 <main id="main"><p class="muted">Loading league history…</p></main>
 <style>footer{border-top:4px solid var(--gold);background:var(--turf);color:var(--sub);font-size:14px}footer div{max-width:1240px;margin:auto;padding:22px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}footer b{font:400 16px Graduate,serif;color:var(--chalk);letter-spacing:.5px}</style>

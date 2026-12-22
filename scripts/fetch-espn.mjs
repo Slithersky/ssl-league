@@ -6,6 +6,7 @@
 //   node scripts/fetch-espn.mjs --all          → pull every season ESPN lets us see (first run for a new league)
 //   node scripts/fetch-espn.mjs 2026 --discover → print ESPN teams and their owners (for data/owners.json)
 //   node scripts/fetch-espn.mjs --all --discover → same, for every season
+//   node scripts/fetch-espn.mjs --all --seeds    → refresh only the playoff seeds and divisions (same as --names, which pulls both)
 //   node scripts/fetch-espn.mjs --all --names    → refresh only the team names each manager used each season
 //
 // Private league: needs two cookies from a logged-in browser, passed as env vars
@@ -18,7 +19,7 @@ const LEAGUE_ID = process.env.ESPN_LEAGUE_ID ?? cfg.leagueId;
 const args = process.argv.slice(2);
 const all = args.includes("--all"); // every season we can reach, oldest first
 const discover = args.includes("--discover");
-const namesOnly = args.includes("--names"); // refresh only the team-name record, leave games alone
+const namesOnly = args.includes("--names") || args.includes("--seeds"); // refresh only team names and seeds, leave games alone
 const yearArg = Number(args.find((a) => /^\d{4}$/.test(a))) || guessSeason();
 
 function guessSeason() {
@@ -134,6 +135,8 @@ const seasonsToDo = all
 const unreachable = [];
 const namesFile = "data/teamnames.json";
 const teamNames = fs.existsSync(namesFile) ? JSON.parse(fs.readFileSync(namesFile, "utf8")) : {};
+const seedsFile = "data/seeds.json"; // ESPN's own playoff seed and division for each team, by season (division winners get the top seeds, so seeds are not just record order)
+const seeds = fs.existsSync(seedsFile) ? JSON.parse(fs.readFileSync(seedsFile, "utf8")) : {};
 
 for (const season of seasonsToDo) {
   let loaded;
@@ -157,7 +160,16 @@ for (const season of seasonsToDo) {
     const nm = (t.name ?? `${t.location ?? ""} ${t.nickname ?? ""}`).replace(/\s+/g, " ").trim();
     if (nm) teamNames[season][loaded.names[t.id]] = nm;
   }
-  if (namesOnly) { console.log(`${season}: ${Object.keys(teamNames[season]).length} team names`); continue; }
+  const divName = Object.fromEntries((loaded.data.settings?.scheduleSettings?.divisions ?? []).map((d) => [d.id, d.name]));
+  const sd = {};
+  for (const t of loaded.data.teams) {
+    const seed = Number(t.playoffSeed) || 0;
+    const div = divName[t.divisionId] ?? (divName && Object.keys(divName).length ? String(t.divisionId) : null);
+    if (seed > 0 || div) sd[loaded.names[t.id]] = { ...(seed > 0 ? { seed } : {}), ...(div ? { division: div } : {}) };
+  }
+  if (Object.values(sd).some((x) => x.seed)) seeds[season] = sd; // keep what we had if ESPN has no seeds for this season
+  const nSeeds = Object.values(seeds[season] ?? {}).filter((x) => x.seed).length;
+  if (namesOnly) { console.log(`${season}: ${Object.keys(teamNames[season]).length} team names, ${nSeeds} playoff seeds`); continue; }
   const { fetched, seasonOver } = toGames(season, loaded);
   const before = games.filter((g) => g.season === season).length;
   // Safety net: never shrink a season (e.g. if ESPN returned a partial response).
@@ -172,5 +184,6 @@ if (discover) {
 } else {
   if (!namesOnly) fs.writeFileSync(file, JSON.stringify(games, null, 1));
   fs.writeFileSync(namesFile, JSON.stringify(teamNames, null, 1));
+  fs.writeFileSync(seedsFile, JSON.stringify(seeds, null, 1));
 }
 if (unreachable.length) console.log(`\nCouldn't read: ${unreachable.join(", ")} (no access, or the league didn't exist yet). That's expected for seasons before you joined.`);

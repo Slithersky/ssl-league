@@ -1,0 +1,422 @@
+{
+ "2017": {
+  "Danny": {
+   "seed": 3,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 7,
+   "division": "East"
+  },
+  "Ryan": {
+   "seed": 8,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 6,
+   "division": "East"
+  },
+  "Alex": {
+   "seed": 1,
+   "division": "East"
+  },
+  "Jeremy": {
+   "seed": 4,
+   "division": "West"
+  },
+  "Michael": {
+   "seed": 9,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 2,
+   "division": "West"
+  },
+  "Simon": {
+   "seed": 5,
+   "division": "West"
+  },
+  "Sean": {
+   "seed": 10,
+   "division": "West"
+  }
+ },
+ "2018": {
+  "Danny": {
+   "seed": 6,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 4,
+   "division": "East"
+  },
+  "Ryan": {
+   "seed": 5,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 1,
+   "division": "East"
+  },
+  "Alex": {
+   "seed": 7,
+   "division": "East"
+  },
+  "Jeremy": {
+   "seed": 8,
+   "division": "West"
+  },
+  "Scott": {
+   "seed": 9,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 3,
+   "division": "West"
+  },
+  "Simon": {
+   "seed": 10,
+   "division": "West"
+  },
+  "Sean": {
+   "seed": 2,
+   "division": "West"
+  }
+ },
+ "2019": {
+  "Danny": {
+   "seed": 6,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 2,
+   "division": "East"
+  },
+  "Ryan": {
+   "seed": 9,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 8,
+   "division": "East"
+  },
+  "Alex": {
+   "seed": 10,
+   "division": "East"
+  },
+  "Jeremy": {
+   "seed": 1,
+   "division": "West"
+  },
+  "Adam": {
+   "seed": 4,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 3,
+   "division": "West"
+  },
+  "Simon": {
+   "seed": 5,
+   "division": "West"
+  },
+  "Sean": {
+   "seed": 7,
+   "division": "West"
+  }
+ },
+ "2020": {
+  "Danny": {
+   "seed": 6,
+   "division": "West"
+  },
+  "Ben": {
+   "seed": 7,
+   "division": "West"
+  },
+  "Ryan": {
+   "seed": 8,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 3,
+   "division": "West"
+  },
+  "Alex": {
+   "seed": 1,
+   "division": "East"
+  },
+  "Jeremy": {
+   "seed": 2,
+   "division": "West"
+  },
+  "Adam": {
+   "seed": 9,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 4,
+   "division": "East"
+  },
+  "Simon": {
+   "seed": 5,
+   "division": "East"
+  },
+  "Sean": {
+   "seed": 10,
+   "division": "East"
+  }
+ },
+ "2021": {
+  "Danny": {
+   "seed": 2,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 7,
+   "division": "West"
+  },
+  "Ryan": {
+   "seed": 10,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 8,
+   "division": "West"
+  },
+  "Alex": {
+   "seed": 5,
+   "division": "East"
+  },
+  "Jeremy": {
+   "seed": 1,
+   "division": "West"
+  },
+  "Adam": {
+   "seed": 3,
+   "division": "East"
+  },
+  "Bram": {
+   "seed": 4,
+   "division": "West"
+  },
+  "Simon": {
+   "seed": 6,
+   "division": "East"
+  },
+  "Sean": {
+   "seed": 9,
+   "division": "West"
+  }
+ },
+ "2022": {
+  "Danny": {
+   "seed": 1,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 10,
+   "division": "East"
+  },
+  "Ryan": {
+   "seed": 9,
+   "division": "West"
+  },
+  "Eric": {
+   "seed": 8,
+   "division": "East"
+  },
+  "Alex": {
+   "seed": 7,
+   "division": "West"
+  },
+  "Jeremy": {
+   "seed": 3,
+   "division": "East"
+  },
+  "Adam": {
+   "seed": 6,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 4,
+   "division": "West"
+  },
+  "Simon": {
+   "seed": 5,
+   "division": "East"
+  },
+  "Sean": {
+   "seed": 2,
+   "division": "West"
+  }
+ },
+ "2023": {
+  "Danny": {
+   "seed": 4,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 10,
+   "division": "East"
+  },
+  "Ryan": {
+   "seed": 1,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 3,
+   "division": "West"
+  },
+  "Alex": {
+   "seed": 5,
+   "division": "West"
+  },
+  "Jeremy": {
+   "seed": 2,
+   "division": "West"
+  },
+  "Adam": {
+   "seed": 7,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 8,
+   "division": "East"
+  },
+  "Simon": {
+   "seed": 6,
+   "division": "West"
+  },
+  "Sean": {
+   "seed": 9,
+   "division": "East"
+  }
+ },
+ "2024": {
+  "Danny": {
+   "seed": 3,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 2,
+   "division": "East"
+  },
+  "Ryan": {
+   "seed": 10,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 9,
+   "division": "West"
+  },
+  "Alex": {
+   "seed": 5,
+   "division": "West"
+  },
+  "Jeremy": {
+   "seed": 1,
+   "division": "West"
+  },
+  "Adam": {
+   "seed": 4,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 8,
+   "division": "East"
+  },
+  "Simon": {
+   "seed": 6,
+   "division": "West"
+  },
+  "Sean": {
+   "seed": 7,
+   "division": "East"
+  }
+ },
+ "2025": {
+  "Danny": {
+   "seed": 10,
+   "division": "East"
+  },
+  "Ben": {
+   "seed": 9,
+   "division": "East"
+  },
+  "Ryan": {
+   "seed": 8,
+   "division": "East"
+  },
+  "Eric": {
+   "seed": 7,
+   "division": "West"
+  },
+  "Alex": {
+   "seed": 6,
+   "division": "West"
+  },
+  "Jeremy": {
+   "seed": 3,
+   "division": "West"
+  },
+  "Adam": {
+   "seed": 5,
+   "division": "West"
+  },
+  "Bram": {
+   "seed": 1,
+   "division": "East"
+  },
+  "Simon": {
+   "seed": 2,
+   "division": "West"
+  },
+  "Sean": {
+   "seed": 4,
+   "division": "East"
+  }
+ },
+ "2026": {
+  "Danny": {
+   "seed": 10,
+   "division": "World Travelers"
+  },
+  "Ben": {
+   "seed": 9,
+   "division": "New York Faithful"
+  },
+  "Ryan": {
+   "seed": 8,
+   "division": "New York Faithful"
+  },
+  "Eric": {
+   "seed": 3,
+   "division": "World Travelers"
+  },
+  "Scott & Alex": {
+   "seed": 7,
+   "division": "World Travelers"
+  },
+  "Jeremy": {
+   "seed": 2,
+   "division": "World Travelers"
+  },
+  "Adam": {
+   "seed": 4,
+   "division": "World Travelers"
+  },
+  "Bram": {
+   "seed": 5,
+   "division": "New York Faithful"
+  },
+  "Simon": {
+   "seed": 6,
+   "division": "New York Faithful"
+  },
+  "Sean": {
+   "seed": 1,
+   "division": "New York Faithful"
+  }
+ }
+}
