@@ -162,9 +162,14 @@ const views = {
         <div><b>${p.sackoSeasons.length}</b><span>${SK_PLURAL} ${yrs(p.sackoSeasons)}</span></div>
         ${wr ? `<div><b>${num1(wr.wins)}</b><span>${WW_LABEL}s · #${wr.rank} all-time</span></div>` : ""}
       </div>
-      <div class="cols">
-        <div class="card"><h3>Finish by season</h3>
+      <div class="cols team-cols">
+        <div><div class="card"><h3>Finish by season</h3>
           ${p.perSeason.map((s) => `<div class="fin"><span>${s.season}</span><div class="bar"><i style="width:${s.finish ? ((s.teamsInLeague + 1 - s.finish) / s.teamsInLeague) * 100 : 0}%" class="${s.finish === 1 ? "gold" : ""}"></i></div><b>${s.finish ? ord(s.finish) : "in progress"}${s.finish === 1 ? ' <em class="gold-t" title="Champion">★</em>' : ""}</b><em>${S.fmtRecord(s.official)}</em></div>`).join("")}
+        </div>
+        ${(() => {
+        const rows = p.perSeason.filter((s) => teamNameOf(s.season, s.asTeam ?? name)).slice().reverse();
+        return rows.length ? `<div class="card"><h3>Team names</h3><ul class="tnames">${rows.map((s) => `<li><span class="yr">${s.season}</span><span>${esc(teamNameOf(s.season, s.asTeam ?? name))}</span><em>${s.finish === 1 ? "Champion" : s.finish ? ord(s.finish) : ""}</em></li>`).join("")}</ul></div>` : "";
+      })()}
         </div>
         <div><div class="card"><h3>Career notes</h3><dl>
           <dt>Seasons</dt><dd>${p.seasons.length} (${yrs(p.seasons)})</dd>
@@ -190,10 +195,6 @@ const views = {
           ${rv.longestLoss ? `<dt>Longest losing streak vs one team</dt><dd>${rv.longestLoss.loss.len} vs ${teamLink(rv.longestLoss.opp)} (${vsTxt(rv.longestLoss.loss)})</dd>` : ""}
         </dl></div>` : ""}</div>
       </div>
-      ${(() => {
-        const rows = p.perSeason.filter((s) => teamNameOf(s.season, s.asTeam ?? name)).slice().reverse();
-        return rows.length ? `<div class="card wide"><h3>Team names</h3><ul class="tnames">${rows.map((s) => `<li><span class="yr">${s.season}</span><span>${esc(teamNameOf(s.season, s.asTeam ?? name))}</span><em>${s.finish === 1 ? "Champion" : s.finish ? ord(s.finish) : ""}</em></li>`).join("")}</ul></div>` : "";
-      })()}
       <div class="card wide"><h3>Against everyone</h3><div class="scroll"><table><thead><tr><th>Opponent</th><th>Reg. season</th><th>Playoffs</th><th>PF avg</th><th>PA avg</th></tr></thead><tbody>
         ${rivals.map(({ t, h }) => `<tr><td><a href="#h2h-${slug(name)}--${slug(t)}">${esc(t)}</a></td><td class="${h.reg.pct > 0.5 ? "pos" : h.reg.pct < 0.5 ? "neg" : ""}">${S.fmtRecord(h.reg)}</td><td>${h.playoffs.games ? S.fmtRecord(h.playoffs) : "–"}</td><td>${f2(h.reg.pfAvg)}</td><td>${f2(h.reg.paAvg)}</td></tr>`).join("")}
       </tbody></table></div></div>`;

@@ -6,6 +6,7 @@ const cfg = JSON.parse(fs.readFileSync("league.config.json", "utf8"));
 const sample = process.argv.includes("--sample"); // preview with made-up data, written to preview/ (never docs/)
 const games = applyOverrides(JSON.parse(fs.readFileSync(sample ? "data/sample-games.json" : "data/games.json", "utf8")), cfg);
 const teamNames = !sample && fs.existsSync("data/teamnames.json") ? JSON.parse(fs.readFileSync("data/teamnames.json", "utf8")) : {}; // team name each manager used each season
+for (const [y, m] of Object.entries(cfg.teamNameOverrides ?? {})) teamNames[y] = { ...teamNames[y], ...m }; // config fixes for team names ESPN has wrong
 const seeds = !sample && fs.existsSync("data/seeds.json") ? JSON.parse(fs.readFileSync("data/seeds.json", "utf8")) : {}; // ESPN playoff seeds by season
 if (!games.length) { console.error("data/games.json is empty. Run: node scripts/fetch-espn.mjs --all"); process.exit(1); }
 const recaps = {};

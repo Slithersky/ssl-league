@@ -47,9 +47,9 @@ nav a:hover{opacity:1;text-decoration:none}nav a.on{opacity:1;border-color:var(-
 <style>
 main{max-width:1240px;margin:auto;padding:24px 16px 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
-.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}.team-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
-@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.cols,.team-cols{grid-template-columns:minmax(0,1fr)}}
 table{width:100%;border-collapse:collapse;font-size:15px}th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:inherit}th[aria-sort=ascending]::after{content:" ▲";font-size:10px}th[aria-sort=descending]::after{content:" ▼";font-size:10px}.sortm{display:none;margin:0 0 8px}th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px}
 td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}tr.cut td{border-bottom:2px dashed var(--red2)}
 .controls,.team-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.team-head h1{margin:0 8px 0 0}
