@@ -18,5 +18,16 @@
     "2019": {
       "Jeremy": "James Tiberius Kirk"
     }
-  }
+  },
+  "manualPlayerSeasons": [
+    {
+      "season": 2017,
+      "team": "Bram",
+      "name": "Todd Gurley II",
+      "pos": "RB",
+      "pts": 351.3,
+      "starts": 15,
+      "note": "Half-PPR season total (15 games); ESPN kept no 2017 weekly lineups"
+    }
+  ]
 }

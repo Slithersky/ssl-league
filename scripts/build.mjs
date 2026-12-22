@@ -9,7 +9,7 @@ const games = applyOverrides(JSON.parse(fs.readFileSync(sample ? "data/sample-ga
 const teamNames = !sample && fs.existsSync("data/teamnames.json") ? JSON.parse(fs.readFileSync("data/teamnames.json", "utf8")) : {}; // team name each manager used each season
 for (const [y, m] of Object.entries(cfg.teamNameOverrides ?? {})) teamNames[y] = { ...teamNames[y], ...m }; // config fixes for team names ESPN has wrong
 // Trades, pickups and lineup accuracy, when data/trades-raw.json exists (node scripts/fetch-trades.mjs).
-const moves = !sample && fs.existsSync("data/trades-raw.json") ? buildMoves(JSON.parse(fs.readFileSync("data/trades-raw.json", "utf8")), games) : null;
+const moves = !sample && fs.existsSync("data/trades-raw.json") ? buildMoves(JSON.parse(fs.readFileSync("data/trades-raw.json", "utf8")), games, cfg.sharedTeams, cfg.manualPlayerSeasons) : null;
 const seeds = !sample && fs.existsSync("data/seeds.json") ? JSON.parse(fs.readFileSync("data/seeds.json", "utf8")) : {}; // ESPN playoff seeds by season
 if (!games.length) { console.error("data/games.json is empty. Run: node scripts/fetch-espn.mjs --all"); process.exit(1); }
 const recaps = {};
@@ -38,7 +38,7 @@ const html = fs.readFileSync("src/index.html", "utf8")
   .replaceAll("{{WORDMARK}}", () => wordmark).replaceAll("{{NAME}}", () => cfg.name).replaceAll("{{ABBR}}", () => cfg.abbr ?? cfg.short)
   .replaceAll("{{SINCE}}", () => String(since)).replaceAll("{{FOOTER}}", () => cfg.footer)
   .replace("<!--THEME-->", () => (cfg.theme ? `<style>:root{${Object.entries(cfg.theme.vars ?? {}).map(([k, v]) => `--${k}:${v}`).join(";")}}${cfg.theme.css ?? ""}</style>` : ""))
-  .replace("<!--NAV_MOVES-->", () => (moves ? `<a href="#moves">Moves</a>` : ""))
+  .replace("<!--NAV_MOVES-->", () => (moves ? `<a href="#moves">Players</a>` : ""))
   .replace("<!--NAV_WEEKLY-->", () => (ww ? `<a href="#weekly">${cfg.weeklyWinner.label ?? "Weekly winners"}s</a>` : ""))
   .replace("<!--DATA-->", () => `<script>window.LEAGUE={config:${json({ ...cfg, since })},games:${json(games)},teamNames:${json(teamNames)},seeds:${json(seeds)},moves:${json(moves)},recaps:${json(recaps)}};</script>`)
   .replace("<!--APP-->", () => `<script type="module">{\nconst { games, recaps = {} } = window.LEAGUE;\n${stats}\n${S_shim}\n${recap}\n${app}\n}</script>`);

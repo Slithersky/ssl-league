@@ -98,6 +98,10 @@ for (const season of seasons) {
       }
     }
 
+    // Draft: who drafted whom (the starting rosters), so trades made before Week 1 can be found too.
+    const draftData = await get(season, "view=mDraftDetail&view=mRoster");
+    const draft = (draftData?.draftDetail?.picks ?? []).filter((p) => p.playerId > 0).map((p) => [p.playerId, p.teamId, p.overallPickNumber ?? null, p.keeper ? 1 : 0]);
+
     // Lineups: each week, each team's players with lineup slot and points.
     const players = {}, lineups = {};
     for (const wk of weeks) {
@@ -117,9 +121,9 @@ for (const season of seasons) {
       if (Object.keys(byTeam).length) lineups[wk] = byTeam;
     }
 
-    raw[season] = { teams, trades: [...tx.values()], moves: [...moves.values()], players, lineups };
+    raw[season] = { teams, trades: [...tx.values()], moves: [...moves.values()], draft, players, lineups };
     const accepted = [...tx.values()].filter((t) => t.type === "TRADE_ACCEPT").length;
-    console.log(`${accepted} accepted trades, ${tx.size} trade records, ${moves.size} pickups/drops, ${Object.keys(lineups).length} weeks of lineups, ${Object.keys(players).length} players`);
+    console.log(`${accepted} accepted trades, ${tx.size} trade records, ${moves.size} pickups/drops, ${draft.length} draft picks, ${Object.keys(lineups).length} weeks of lineups, ${Object.keys(players).length} players`);
   } catch (e) {
     console.log(`skipped (${e.message})`);
     if (/401/.test(e.message)) break;

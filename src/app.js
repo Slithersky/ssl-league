@@ -184,6 +184,16 @@ const views = {
         const rows = p.perSeason.filter((s) => teamNameOf(s.season, s.asTeam ?? name)).slice().reverse();
         return rows.length ? `<div class="card"><h3>Team names</h3><ul class="tnames">${rows.map((s) => `<li><span class="yr">${s.season}</span><span>${esc(teamNameOf(s.season, s.asTeam ?? name))}</span><em>${s.finish === 1 ? "Champion" : s.finish ? ord(s.finish) : ""}</em></li>`).join("")}</ul></div>` : "";
       })()}
+        ${(() => {
+          const lineup = MOVES?.allTime?.[name];
+          if (!lineup?.length) return "";
+          const order = ["QB", "RB", "WR", "TE", "FLEX", "OP", "D/ST", "K"];
+          const rows = lineup.slice().sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
+          const won = (y) => Object.entries(S.finishes(games, y)).some(([t, f]) => f === 1 && S.isPerson(t, name));
+          const stars = (p) => { const n = p.seasons.filter(won).length; return n ? ` <em class="gold-t" title="${n === 1 ? "Champion" : `${n}-time champion`} with ${esc(name)}">${"★".repeat(n)}</em>` : ""; };
+          const span = (s) => (s.length === 1 ? String(s[0]) : s.at(-1) - s[0] === s.length - 1 ? `’${String(s[0]).slice(2)}–’${String(s.at(-1)).slice(2)}` : yrs(s)); // a range only when the seasons are back to back
+          return `<div class="card"><h3>All-time team</h3><table class="atteam"><tbody>${rows.map((p) => `<tr><td class="muted">${esc(p.slot)}</td><td>${esc(p.name)}${p.slot !== p.pos ? ` <em class="muted">${esc(p.pos)}</em>` : ""}${stars(p)}</td><td>${f2(p.pts)}</td><td class="muted">${p.starts} starts · ${span(p.seasons)}</td></tr>`).join("")}</tbody></table><p class="muted small">Most points in ${esc(name)}'s starting lineup across every season since ${MOVES.seasons[0]}. <em class="gold-t">★</em> a title season together.</p></div>`;
+        })()}
         </div>
         <div><div class="card"><h3>Career notes</h3><dl>
           <dt>Seasons</dt><dd>${p.seasons.length} (${yrs(p.seasons)})</dd>
@@ -264,7 +274,7 @@ const views = {
     const pool = season === "all" ? games : games.filter((g) => g.season == season);
     const tm = team === "all" ? null : team;
     const b = S.recordBook(pool, type, 10, tm);
-    const hl = (x) => (x.season === CURRENT ? ' class="cur"' : "");
+    const hl = (x) => (x.season === CURRENT && season != CURRENT ? ' class="cur"' : ""); // no shading when the page is that season
     const ind = (list, k = "pf") => list.map((r, i) => `<li${hl(r)}><i>${i + 1}</i><span>${teamLink(r.team)} <em>vs ${esc(r.opp)}</em></span><b>${f2(r[k])}</b><small>Wk ${r.week}, ${r.season}</small></li>`).join("");
     const gm = (list, k) => list.map((g, i) => `<li${hl(g)}><i>${i + 1}</i><span>${teamLink(g.winner)} ${f2(g.wScore)} – ${f2(g.lScore)} ${esc(g.loser)}</span><b>${f2(g[k])}</b><small>Wk ${g.week}, ${g.season}</small></li>`).join("");
     const box = (t, inner) => `<div class="card"><h3>${t}</h3>${inner ? `<ol class="rec">${inner}</ol>` : `<p class="muted">No games yet.</p>`}</div>`;
@@ -274,7 +284,7 @@ const views = {
     const inCur = (t) => games.some((g) => g.season === CURRENT && (S.isPerson(g.team1, t) || S.isPerson(g.team2, t))); // still in the league this season
     const strk = (list) => list.map((x, i) => `<li${x.live && inCur(x.team) ? ' class="cur"' : ""}><i>${i + 1}</i><span>${teamLink(x.team)}${x.live && inCur(x.team) ? "*" : ""}</span><b>${x.len}</b><small>${fmtAt(x.from)} to ${fmtAt(x.to)}</small></li>`).join("");
     const pairs = (list) => list.map((x, i) => `<li${x.live && inCur(x.team) && inCur(x.opp) ? ' class="cur"' : ""}><i>${i + 1}</i><span>${teamLink(x.team)}${x.live && inCur(x.team) && inCur(x.opp) ? "*" : ""} <em>vs</em> ${teamLink(x.opp)}</span><b>${x.len}</b><small>${fmtAt(x.from)} to ${fmtAt(x.to)}</small></li>`).join("");
-    const sea = (list, f) => list.map((x, i) => `<li${x.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${teamLink(x.team)} <em>${x.season}${teamNameOf(x.season, x.team) ? ` · “${esc(teamNameOf(x.season, x.team))}”` : ""}</em></span><b>${f(x)}</b></li>`).join("");
+    const sea = (list, f) => list.map((x, i) => `<li${hl(x)}><i>${i + 1}</i><span>${teamLink(x.team)} <em>${x.season}${teamNameOf(x.season, x.team) ? ` · “${esc(teamNameOf(x.season, x.team))}”` : ""}</em></span><b>${f(x)}</b></li>`).join("");
     const extra = po
       ? `<h2 class="sub">Playoff streaks</h2><p class="muted small">Consecutive playoff games only (including streaks against one team), carrying over from one season to the next. Seasons a team missed the playoffs don't break a streak. * Still active.</p>
       <div class="grid">${box("Longest playoff win streaks", strk(wins))}${box("Longest playoff losing streaks", strk(loss))}${box("Playoff wins in a row vs one team", pairs(pw))}${tm ? box("Playoff losses in a row vs one team", pairs(pl)) : ""}</div>`
@@ -304,7 +314,8 @@ const views = {
     const inS = (x) => season === "all" || x.season == season;
     const mine = (name) => !tm || S.isPerson(name, tm);
     const box = (t, inner, note = "") => `<div class="card"><h3>${t}</h3>${inner ? `<ol class="rec">${inner}</ol>` : `<p class="muted">Nothing yet.</p>`}${note}</div>`;
-    const when = (x) => `${x.season} Wk ${x.week || "pre"}`;
+    const cur = (x) => (season === "all" && x.season === CURRENT ? ' class="cur"' : ""); // shade this season's entries only on the all-time view
+    const when = (x) => (x.week ? `${x.season} Wk ${x.week}` : `${x.season} preseason`);
     // Trades: best by value added, and every trade (no won-lost records)
     const trades = (MOVES.trades ?? []).filter(inS).filter((t) => !tm || t.sides.some((s) => S.isPerson(s.team, tm)));
     const gotTxt = (s) => (s.got.length ? s.got.map((g) => `${pName(g)} <span class="muted">${signed(g.par)} · ${g.starts} start${g.starts === 1 ? "" : "s"}</span>`).join(", ") : `<span class="muted">draft picks or players not kept</span>`);
@@ -313,19 +324,25 @@ const views = {
     const picks = MOVES.pickups.filter(inS).filter((x) => mine(x.team)).slice(0, 10);
     const drops = MOVES.drops.filter(inS).filter((x) => mine(x.team)).slice(0, 10);
     const label = [season === "all" ? `All-time (since ${MOVES.seasons[0]})` : season, tm].filter(Boolean).join(" · ");
-    return `<h1>Moves</h1>
+    return `<h1>Players</h1>
       <div class="controls">
         <select id="my" aria-label="Season">${opts(["all", ...MOVES.seasons.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="mtm" aria-label="Team">${opts(["all", ...ALL_TEAMS], team, (x) => (x === "all" ? "All teams" : x))}</select>
       </div>
       <p class="muted">${esc(label)}</p>
-      <h2 class="sub">Pickups</h2><p class="muted small">Pickups are graded on points above replacement: each week he started, his score minus what a low-end starter at his position scored that week (the average of the bottom third of starters there), which puts every position on one scale. Drops show what he would have added to the team that cut him: each week after the drop, his score minus the lowest-scoring player that team actually started at a spot he could fill, as if they'd kept starting him, good weeks and bad. Weeks he sat on waivers unclaimed can't be counted. Regular season and playoffs only.</p>
+      ${MOVES.hof && season === "all" ? `<h2 class="sub">Hall of Fame</h2><p class="muted small">The best single seasons at each position: points scored while in a manager's starting lineup, regular season and playoffs. <em class="gold-t">★</em> won the title that year. <span class="cur-key">${CURRENT}</span> still in progress.</p>
+      <div class="grid hof-grid">${Object.entries(MOVES.hof).map(([pos, list]) => {
+        const l = list.filter((x) => mine(x.team)).slice(0, 5); // all-time only
+        const champ = (x) => S.finishes(games, x.season)[x.team] === 1;
+        return `<div class="card"><h3>${esc(pos)}</h3>${l.length ? `<ol class="rec">${l.map((x, i) => `<li${cur(x)}><i>${i + 1}</i><span>${esc(x.name)}${champ(x) ? ' <em class="gold-t" title="Won the title">★</em>' : ""} <em>${x.season}</em></span><b>${f2(x.pts)}</b><small>${teamLink(x.team)} · ${x.starts} starts · ${f2(x.pts / x.starts)} a start</small></li>`).join("")}</ol>` : `<p class="muted">None yet.</p>`}</div>`;
+      }).join("")}</div>` : ""}
+      <h2 class="sub">Pickups</h2><p class="muted small">Pickups are graded on points above replacement: each week he started, his score minus what a low-end starter at his position scored that week (the average of the bottom third of starters there), which puts every position on one scale. Kickers and defenses are left out, since they get streamed every week. Drops show what he would have added to the team that cut him: each week after the drop, his score minus the lowest-scoring player that team actually started at a spot he could fill, as if they'd kept starting him, good weeks and bad. Weeks he sat on waivers unclaimed can't be counted. Regular season and playoffs only.</p>
       <div class="grid">
-        ${box("Best pickups", picks.map((x, i) => `<li${x.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${pName(x)} <em>by</em> ${teamLink(x.team)}</span><b class="pos">${signed(x.par)}</b><small>${when(x)} · ${f2(x.pts)} points in ${x.starts} start${x.starts === 1 ? "" : "s"}</small></li>`).join(""))}
-        ${box("Drops that hurt", drops.map((x, i) => `<li${x.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${pName(x)} <em>cut by</em> ${teamLink(x.team)}</span><b class="neg">${signed(x.cost)}</b><small>${x.week ? when(x) : `${x.season} preseason`} · would have outscored the starter in ${x.helped} of ${x.weeks} week${x.weeks === 1 ? "" : "s"} (${x.to.map(esc).join(", ")} had him)</small></li>`).join(""))}
+        ${box("Best pickups", picks.map((x, i) => `<li${cur(x)}><i>${i + 1}</i><span>${pName(x)} <em>by</em> ${teamLink(x.team)}</span><b class="pos">${signed(x.par)}</b><small>${when(x)} · ${f2(x.pts)} points in ${x.starts} start${x.starts === 1 ? "" : "s"}</small></li>`).join(""))}
+        ${box("Drops that hurt", drops.map((x, i) => `<li${cur(x)}><i>${i + 1}</i><span>${pName(x)} <em>cut by</em> ${teamLink(x.team)}</span><b class="neg">${signed(x.cost)}</b><small>${when(x)} · would have outscored the starter in ${x.helped} of ${x.weeks} week${x.weeks === 1 ? "" : "s"} (${x.to.map(esc).join(", ")} had him)</small></li>`).join(""))}
       </div>
       <h2 class="sub">Best trades</h2><p class="muted small">Ranked by points above replacement added: what the new players added for the rest of that season, minus what the players sent away added for their new team. Deadline trades have fewer weeks to add up. Every trade is listed at the bottom of the page.</p>
-      <div class="card wide">${bestTrades.length ? `<ol class="rec">${bestTrades.map(({ t, s, o }, i) => `<li${t.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${teamLink(s.team)} <em>from</em> ${teamLink(o.team)} <em>· ${when(t)}</em></span><b class="pos">${signed(s.net)}</b><small><span class="tline">${teamLink(s.team)} got ${gotTxt(s)}</span><span class="tline">${teamLink(o.team)} got ${gotTxt(o)}</span></small></li>`).join("")}</ol>` : `<p class="muted">No graded trades.</p>`}</div>
+      <div class="card wide">${bestTrades.length ? `<ol class="rec">${bestTrades.map(({ t, s, o }, i) => `<li${cur(t)}><i>${i + 1}</i><span>${teamLink(s.team)} <em>from</em> ${teamLink(o.team)} <em>· ${when(t)}</em></span><b class="pos">${signed(s.net)}</b><small><span class="tline">${teamLink(s.team)} got ${gotTxt(s)}</span><span class="tline">${teamLink(o.team)} got ${gotTxt(o)}</span></small></li>`).join("")}</ol>` : `<p class="muted">No graded trades.</p>`}</div>
       <h2 class="sub">Every trade</h2>
       <div class="card wide">${trades.length ? `<ul class="trades">${trades.map((t) => `<li><span class="yr">${when(t)}</span><div>${t.sides.map((s) => `<p>${teamLink(s.team)} got ${gotTxt(s)}</p>`).join("")}</div></li>`).join("")}</ul>` : `<p class="muted">No trades.</p>`}</div>`;
   },
@@ -546,14 +563,14 @@ function render() {
   else if (view === "standings") html = views.standings(arg || undefined);
   else if (view === "records") { const [t, y, ...tm] = rest; const tn = tm.join("-"); html = views.records(t || undefined, y || undefined, tn && tn !== "all" ? bySlug[tn] : undefined); }
   else if (view === "luck") html = views.luck(arg || undefined);
-  else if (view === "moves") { const [y, ...tm] = rest; const tn = tm.join("-"); html = views.moves(y || undefined, tn && tn !== "all" ? bySlug[tn] : undefined); }
+  else if (view === "moves" || view === "players") { const [y, ...tm] = rest; const tn = tm.join("-"); html = views.moves(y || undefined, tn && tn !== "all" ? bySlug[tn] : undefined); }
   else if (view === "voa") html = views.voa(arg || undefined);
   else if (view === "rankings" || view === "hof" || view === "shame") html = views.rankings(arg && bySlug[arg] ? bySlug[arg] : undefined);
   else if (view === "recaps" || view === "home") { const [s, w] = rest; html = views.home(s || undefined, w || undefined); } // #recaps-… links still work
   else html = (views[view] ?? views.home)();
   $("main").innerHTML = html;
   document.querySelectorAll("table[data-sort]").forEach(makeSortable);
-  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href").slice(1) === (view === "recaps" ? "home" : view)));
+  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href").slice(1) === (view === "recaps" ? "home" : view === "players" ? "moves" : view)));
   const go = (id, fn) => $(id)?.addEventListener("change", fn);
   go("tm", (e) => (location.hash = `team-${slug(e.target.value)}`));
   go("ss", (e) => (location.hash = `standings-${e.target.value}`));
