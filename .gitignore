@@ -1,0 +1,5 @@
+# Raw ESPN trade pull: includes declined and canceled offers, so it stays on this laptop.
+# The site only needs the finished stats, which build.mjs puts into docs/index.html.
+data/trades-raw.json
+# One-off check script
+scripts/probe-trades.mjs

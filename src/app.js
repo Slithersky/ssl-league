@@ -40,6 +40,20 @@ const MIN_PRESTIGE = window.LEAGUE.config?.prestigeMinSeasons ?? 0; // seasons n
 const WW = window.LEAGUE.config?.weeklyWinner?.enabled ? window.LEAGUE.config.weeklyWinner : null; // weekly high-score money stat
 const WW_LABEL = WW?.label ?? "Weekly winner";
 const CURRENT = SEASONS.at(-1); // highlighted in the record book until next season starts
+const MOVES = window.LEAGUE.moves ?? null; // pickups, drops and trades (only for leagues with data/trades-raw.json)
+const peopleOf = (t) => SHARED_TEAMS[t] ?? [t];
+const signed = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}`;
+const pName = (p) => `${esc(p.name)}${p.pos ? ` <em>${esc(p.pos)}</em>` : ""}`;
+// Trades made and best trade per person (shared teams credit each manager).
+function tradeRecords(rows) {
+  const out = {};
+  for (const x of rows) for (const p of peopleOf(x.team)) {
+    const r = (out[p] ??= { team: p, n: 0, best: null });
+    r.n += x.n;
+    if (x.best && (!r.best || x.best.net > r.best.net)) r.best = x.best;
+  }
+  return Object.values(out);
+}
 
 // Every all-time top-10 entry (regular season and playoffs) set in the current season.
 function currentAllTimers() {
@@ -193,7 +207,20 @@ const views = {
           ${rv.victim ? `<dt>Favorite opponent</dt><dd>${teamLink(rv.victim.opp)} · ${S.fmtRecord(rv.victim)}</dd>` : ""}
           ${rv.longestWin ? `<dt>Longest win streak vs one team</dt><dd>${rv.longestWin.win.len} vs ${teamLink(rv.longestWin.opp)} (${vsTxt(rv.longestWin.win)})</dd>` : ""}
           ${rv.longestLoss ? `<dt>Longest losing streak vs one team</dt><dd>${rv.longestLoss.loss.len} vs ${teamLink(rv.longestLoss.opp)} (${vsTxt(rv.longestLoss.loss)})</dd>` : ""}
-        </dl></div>` : ""}</div>
+        </dl></div>` : ""}
+        ${(() => {
+          if (!MOVES) return "";
+          const rec = tradeRecords(MOVES.tradeTotals ?? []).find((r) => r.team === name);
+          const pick = MOVES.pickups.find((x) => S.isPerson(x.team, name));
+          const drop = MOVES.drops.find((x) => S.isPerson(x.team, name));
+          if (!rec && !pick) return "";
+          return `<div class="card"><h3>Moves <a class="small" href="#moves-all-${slug(name)}">all →</a></h3><dl>
+            ${rec ? `<dt>Trades made</dt><dd>${rec.n}</dd>` : ""}
+            ${rec?.best ? `<dt>Best trade</dt><dd>Got ${rec.best.got.map(esc).join(", ")} for ${rec.best.gave.map(esc).join(", ")} (${rec.best.season}) · ${signed(rec.best.net)} above replacement</dd>` : ""}
+            ${pick ? `<dt>Best pickup</dt><dd>${esc(pick.name)} · ${signed(pick.par)} above replacement (${pick.season})</dd>` : ""}
+            ${drop ? `<dt>Drop that hurt most</dt><dd>${esc(drop.name)} · would have added ${signed(drop.cost)} points (${drop.season})</dd>` : ""}
+          </dl></div>`;
+        })()}</div>
       </div>
       <div class="card wide"><h3>Against everyone</h3><div class="scroll"><table><thead><tr><th>Opponent</th><th>Reg. season</th><th>Playoffs</th><th>PF avg</th><th>PA avg</th></tr></thead><tbody>
         ${rivals.map(({ t, h }) => `<tr><td><a href="#h2h-${slug(name)}--${slug(t)}">${esc(t)}</a></td><td class="${h.reg.pct > 0.5 ? "pos" : h.reg.pct < 0.5 ? "neg" : ""}">${S.fmtRecord(h.reg)}</td><td>${h.playoffs.games ? S.fmtRecord(h.playoffs) : "–"}</td><td>${f2(h.reg.pfAvg)}</td><td>${f2(h.reg.paAvg)}</td></tr>`).join("")}
@@ -269,6 +296,38 @@ const views = {
         ${box("Biggest blowouts", gm(b.biggestMargin, "margin"))}${box("Closest games", gm(b.smallestMargin, "margin"))}
         ${box("Fewest points in a win", ind(b.fewestInWin))}${box("Most points in a loss", ind(b.mostInLoss))}
       </div>${extra}`;
+  },
+
+  moves(season = "all", team = "all") {
+    if (!MOVES) return views.home();
+    const tm = team === "all" ? null : team;
+    const inS = (x) => season === "all" || x.season == season;
+    const mine = (name) => !tm || S.isPerson(name, tm);
+    const box = (t, inner, note = "") => `<div class="card"><h3>${t}</h3>${inner ? `<ol class="rec">${inner}</ol>` : `<p class="muted">Nothing yet.</p>`}${note}</div>`;
+    const when = (x) => `${x.season} Wk ${x.week || "pre"}`;
+    // Trades: best by value added, and every trade (no won-lost records)
+    const trades = (MOVES.trades ?? []).filter(inS).filter((t) => !tm || t.sides.some((s) => S.isPerson(s.team, tm)));
+    const gotTxt = (s) => (s.got.length ? s.got.map((g) => `${pName(g)} <span class="muted">${signed(g.par)} · ${g.starts} start${g.starts === 1 ? "" : "s"}</span>`).join(", ") : `<span class="muted">draft picks or players not kept</span>`);
+    const bestTrades = trades.filter((t) => t.graded).flatMap((t) => t.sides.filter((s) => s.net > 0 && mine(s.team)).map((s) => ({ t, s, o: t.sides.find((x) => x !== s) }))).sort((a, b) => b.s.net - a.s.net).slice(0, 10);
+    // Pickups and drops
+    const picks = MOVES.pickups.filter(inS).filter((x) => mine(x.team)).slice(0, 10);
+    const drops = MOVES.drops.filter(inS).filter((x) => mine(x.team)).slice(0, 10);
+    const label = [season === "all" ? `All-time (since ${MOVES.seasons[0]})` : season, tm].filter(Boolean).join(" · ");
+    return `<h1>Moves</h1>
+      <div class="controls">
+        <select id="my" aria-label="Season">${opts(["all", ...MOVES.seasons.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
+        <select id="mtm" aria-label="Team">${opts(["all", ...ALL_TEAMS], team, (x) => (x === "all" ? "All teams" : x))}</select>
+      </div>
+      <p class="muted">${esc(label)}</p>
+      <h2 class="sub">Pickups</h2><p class="muted small">Pickups are graded on points above replacement: each week he started, his score minus what a low-end starter at his position scored that week (the average of the bottom third of starters there), which puts every position on one scale. Drops show what he would have added to the team that cut him: each week after the drop, his score minus the lowest-scoring player that team actually started at a spot he could fill, as if they'd kept starting him, good weeks and bad. Weeks he sat on waivers unclaimed can't be counted. Regular season and playoffs only.</p>
+      <div class="grid">
+        ${box("Best pickups", picks.map((x, i) => `<li${x.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${pName(x)} <em>by</em> ${teamLink(x.team)}</span><b class="pos">${signed(x.par)}</b><small>${when(x)} · ${f2(x.pts)} points in ${x.starts} start${x.starts === 1 ? "" : "s"}</small></li>`).join(""))}
+        ${box("Drops that hurt", drops.map((x, i) => `<li${x.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${pName(x)} <em>cut by</em> ${teamLink(x.team)}</span><b class="neg">${signed(x.cost)}</b><small>${x.week ? when(x) : `${x.season} preseason`} · would have outscored the starter in ${x.helped} of ${x.weeks} week${x.weeks === 1 ? "" : "s"} (${x.to.map(esc).join(", ")} had him)</small></li>`).join(""))}
+      </div>
+      <h2 class="sub">Best trades</h2><p class="muted small">Ranked by points above replacement added: what the new players added for the rest of that season, minus what the players sent away added for their new team. Deadline trades have fewer weeks to add up. Every trade is listed at the bottom of the page.</p>
+      <div class="card wide">${bestTrades.length ? `<ol class="rec">${bestTrades.map(({ t, s, o }, i) => `<li${t.season === CURRENT ? ' class="cur"' : ""}><i>${i + 1}</i><span>${teamLink(s.team)} <em>from</em> ${teamLink(o.team)} <em>· ${when(t)}</em></span><b class="pos">${signed(s.net)}</b><small><span class="tline">${teamLink(s.team)} got ${gotTxt(s)}</span><span class="tline">${teamLink(o.team)} got ${gotTxt(o)}</span></small></li>`).join("")}</ol>` : `<p class="muted">No graded trades.</p>`}</div>
+      <h2 class="sub">Every trade</h2>
+      <div class="card wide">${trades.length ? `<ul class="trades">${trades.map((t) => `<li><span class="yr">${when(t)}</span><div>${t.sides.map((s) => `<p>${teamLink(s.team)} got ${gotTxt(s)}</p>`).join("")}</div></li>`).join("")}</ul>` : `<p class="muted">No trades.</p>`}</div>`;
   },
 
   luck(season = "all") {
@@ -487,6 +546,7 @@ function render() {
   else if (view === "standings") html = views.standings(arg || undefined);
   else if (view === "records") { const [t, y, ...tm] = rest; const tn = tm.join("-"); html = views.records(t || undefined, y || undefined, tn && tn !== "all" ? bySlug[tn] : undefined); }
   else if (view === "luck") html = views.luck(arg || undefined);
+  else if (view === "moves") { const [y, ...tm] = rest; const tn = tm.join("-"); html = views.moves(y || undefined, tn && tn !== "all" ? bySlug[tn] : undefined); }
   else if (view === "voa") html = views.voa(arg || undefined);
   else if (view === "rankings" || view === "hof" || view === "shame") html = views.rankings(arg && bySlug[arg] ? bySlug[arg] : undefined);
   else if (view === "recaps" || view === "home") { const [s, w] = rest; html = views.home(s || undefined, w || undefined); } // #recaps-… links still work
@@ -500,6 +560,8 @@ function render() {
   const rec = () => (location.hash = `records-${$("rt").value}-${$("ry").value}-${$("rtm").value === "all" ? "all" : slug($("rtm").value)}`);
   go("rt", rec); go("ry", rec); go("rtm", rec);
   go("ly", (e) => (location.hash = `luck-${e.target.value}`));
+  const mv = () => (location.hash = `moves-${$("my").value}-${$("mtm").value === "all" ? "all" : slug($("mtm").value)}`);
+  go("my", mv); go("mtm", mv);
   go("rk", (e) => (location.hash = e.target.value === "all" ? "rankings" : `rankings-${slug(e.target.value)}`));
   go("rs", (e) => (location.hash = `home-${e.target.value}`));
   go("rw", (e) => (location.hash = `home-${$("rs").value}-${e.target.value}`));
