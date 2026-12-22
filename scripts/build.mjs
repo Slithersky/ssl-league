@@ -8,8 +8,14 @@ const sample = process.argv.includes("--sample"); // preview with made-up data, 
 const games = applyOverrides(JSON.parse(fs.readFileSync(sample ? "data/sample-games.json" : "data/games.json", "utf8")), cfg);
 const teamNames = !sample && fs.existsSync("data/teamnames.json") ? JSON.parse(fs.readFileSync("data/teamnames.json", "utf8")) : {}; // team name each manager used each season
 for (const [y, m] of Object.entries(cfg.teamNameOverrides ?? {})) teamNames[y] = { ...teamNames[y], ...m }; // config fixes for team names ESPN has wrong
-// Trades, pickups and lineup accuracy, when data/trades-raw.json exists (node scripts/fetch-trades.mjs).
-const moves = !sample && fs.existsSync("data/trades-raw.json") ? buildMoves(JSON.parse(fs.readFileSync("data/trades-raw.json", "utf8")), games, cfg.sharedTeams, cfg.manualPlayerSeasons) : null;
+// Players page data (pickups, drops, trades, Hall of Fame, all-time teams). Built from data/trades-raw.json
+// (node scripts/fetch-trades.mjs, kept on this computer only) and saved to data/moves.json, which holds only what the
+// site shows. The weekly GitHub update has no raw file, so it reuses data/moves.json instead.
+let moves = null;
+if (!sample && fs.existsSync("data/trades-raw.json")) {
+  moves = buildMoves(JSON.parse(fs.readFileSync("data/trades-raw.json", "utf8")), games, cfg.sharedTeams, cfg.manualPlayerSeasons);
+  fs.writeFileSync("data/moves.json", JSON.stringify(moves));
+} else if (!sample && fs.existsSync("data/moves.json")) moves = JSON.parse(fs.readFileSync("data/moves.json", "utf8"));
 const seeds = !sample && fs.existsSync("data/seeds.json") ? JSON.parse(fs.readFileSync("data/seeds.json", "utf8")) : {}; // ESPN playoff seeds by season
 if (!games.length) { console.error("data/games.json is empty. Run: node scripts/fetch-espn.mjs --all"); process.exit(1); }
 const recaps = {};
