@@ -1,0 +1,222 @@
+{
+ "season": 2026,
+ "week": 15,
+ "title": "2026 Week 15 Playoffs: A Week for the Record Book",
+ "body": "Simon is out. Eric won 152.42–86.36 and moves on. Eric set the all-time mark for biggest blowout in the playoffs at 66.06. Eric beat Simon in Week 13 too. Simon hasn't beaten Eric in their last 4 meetings (Eric leads 11-9 all-time).\n\nWin or go home, and Bram goes home: Adam won 118.22–88.84. Adam is 2-0 against Bram this season.\n\nElsewhere: In the consolation bracket, Danny beat Ben 149.18–109.12. Ryan won a game that didn't matter much, 124.94–103.44 over Scott & Alex.\n\n8th all-time for most points in a game in the playoffs: Eric, 152.42. Simon also cracked the all-time top 10 for fewest points in a game in the playoffs (86.36, No. 10).\n\nStill alive: Adam, Eric.",
+ "author": "built-in",
+ "facts": {
+  "season": 2026,
+  "week": 15,
+  "playoffN": 4,
+  "type": "playoff",
+  "medianScore": 113.67,
+  "teams": {
+   "Sean": {
+    "seasonRecord": "12-2",
+    "pointsPerGame": 141.73,
+    "scoringRank": 2,
+    "currentStreak": "W3"
+   },
+   "Danny": {
+    "seasonRecord": "4-10",
+    "pointsPerGame": 116.88,
+    "scoringRank": 9,
+    "currentStreak": "L4"
+   },
+   "Ben": {
+    "seasonRecord": "4-10",
+    "pointsPerGame": 119.11,
+    "scoringRank": 7,
+    "currentStreak": "W2"
+   },
+   "Bram": {
+    "seasonRecord": "7-7",
+    "pointsPerGame": 122.84,
+    "scoringRank": 5,
+    "currentStreak": "L1"
+   },
+   "Eric": {
+    "seasonRecord": "9-5",
+    "pointsPerGame": 145.43,
+    "scoringRank": 1,
+    "currentStreak": "W1"
+   },
+   "Jeremy": {
+    "seasonRecord": "10-4",
+    "pointsPerGame": 132.67,
+    "scoringRank": 3,
+    "currentStreak": "L1"
+   },
+   "Simon": {
+    "seasonRecord": "6-8",
+    "pointsPerGame": 123.92,
+    "scoringRank": 4,
+    "currentStreak": "L1"
+   },
+   "Ryan": {
+    "seasonRecord": "5-9",
+    "pointsPerGame": 113.09,
+    "scoringRank": 10,
+    "currentStreak": "L3"
+   },
+   "Adam": {
+    "seasonRecord": "8-6",
+    "pointsPerGame": 121.42,
+    "scoringRank": 6,
+    "currentStreak": "W1"
+   },
+   "Scott & Alex": {
+    "seasonRecord": "5-9",
+    "pointsPerGame": 117.17,
+    "scoringRank": 8,
+    "currentStreak": "W1"
+   }
+  },
+  "matchups": [
+   {
+    "type": "playoff",
+    "placementGame": null,
+    "isSacko": false,
+    "winner": "Adam",
+    "loser": "Bram",
+    "winnerScore": 118.22,
+    "loserScore": 88.84,
+    "margin": 29.38,
+    "tags": [],
+    "winnerRecordBefore": "8-6",
+    "loserRecordBefore": "7-7",
+    "allTimeSeries": "Adam leads 7-6",
+    "seriesWinStreak": 2,
+    "earlierWinner": "Adam",
+    "earlierWeek": 8,
+    "earlierMeetingThisSeason": "Week 8: Adam won 157.40–79.80",
+    "stakes": "playoff elimination game"
+   },
+   {
+    "type": "playoff",
+    "placementGame": null,
+    "isSacko": false,
+    "winner": "Eric",
+    "loser": "Simon",
+    "winnerScore": 152.42,
+    "loserScore": 86.36,
+    "margin": 66.06,
+    "tags": [],
+    "winnerRecordBefore": "9-5",
+    "loserRecordBefore": "6-8",
+    "allTimeSeries": "Eric leads 11-9",
+    "seriesWinStreak": 4,
+    "earlierWinner": "Eric",
+    "earlierWeek": 13,
+    "earlierMeetingThisSeason": "Week 13: Eric won 112.72–109.90",
+    "stakes": "playoff elimination game"
+   },
+   {
+    "type": "consolation",
+    "placementGame": null,
+    "isSacko": false,
+    "winner": "Ryan",
+    "loser": "Scott & Alex",
+    "winnerScore": 124.94,
+    "loserScore": 103.44,
+    "margin": 21.5,
+    "tags": [],
+    "winnerRecordBefore": "5-9",
+    "loserRecordBefore": "5-9",
+    "allTimeSeries": "Ryan leads 2-1",
+    "seriesWinStreak": 1,
+    "earlierWinner": "Scott & Alex",
+    "earlierWeek": 14,
+    "earlierMeetingThisSeason": "Week 14: Scott & Alex won 139.64–127.94"
+   },
+   {
+    "type": "consolation",
+    "placementGame": null,
+    "isSacko": false,
+    "winner": "Danny",
+    "loser": "Ben",
+    "winnerScore": 149.18,
+    "loserScore": 109.12,
+    "margin": 40.06,
+    "tags": [],
+    "winnerRecordBefore": "4-10",
+    "loserRecordBefore": "4-10",
+    "allTimeSeries": "Danny trails 9-10",
+    "seriesWinStreak": 3,
+    "earlierWinner": "Danny",
+    "earlierWeek": 9,
+    "earlierMeetingThisSeason": "Week 9: Danny won 135.06–112.86"
+   }
+  ],
+  "gameOfTheWeek": {
+   "type": "consolation",
+   "placementGame": null,
+   "isSacko": false,
+   "winner": "Ryan",
+   "loser": "Scott & Alex",
+   "winnerScore": 124.94,
+   "loserScore": 103.44,
+   "margin": 21.5,
+   "tags": [],
+   "winnerRecordBefore": "5-9",
+   "loserRecordBefore": "5-9",
+   "allTimeSeries": "Ryan leads 2-1",
+   "seriesWinStreak": 1,
+   "earlierWinner": "Scott & Alex",
+   "earlierWeek": 14,
+   "earlierMeetingThisSeason": "Week 14: Scott & Alex won 139.64–127.94"
+  },
+  "blowout": {
+   "type": "playoff",
+   "placementGame": null,
+   "isSacko": false,
+   "winner": "Eric",
+   "loser": "Simon",
+   "winnerScore": 152.42,
+   "loserScore": 86.36,
+   "margin": 66.06,
+   "tags": [],
+   "winnerRecordBefore": "9-5",
+   "loserRecordBefore": "6-8",
+   "allTimeSeries": "Eric leads 11-9",
+   "seriesWinStreak": 4,
+   "earlierWinner": "Eric",
+   "earlierWeek": 13,
+   "earlierMeetingThisSeason": "Week 13: Eric won 112.72–109.90",
+   "stakes": "playoff elimination game"
+  },
+  "topScore": {
+   "team": "Eric",
+   "score": 152.42
+  },
+  "lowScore": {
+   "team": "Simon",
+   "score": 86.36
+  },
+  "streaks": [],
+  "recordsSet": [
+   {
+    "list": "most points in a game in the playoffs",
+    "rank": 8,
+    "team": "Eric",
+    "value": 152.42
+   },
+   {
+    "list": "fewest points in a game in the playoffs",
+    "rank": 10,
+    "team": "Simon",
+    "value": 86.36
+   },
+   {
+    "list": "biggest blowout in the playoffs",
+    "rank": 1,
+    "team": "Eric",
+    "value": 66.06
+   }
+  ],
+  "personalBests": [],
+  "standings": null,
+  "regularSeasonWeeks": 14,
+  "finalRegularWeek": false
+ }
+}
