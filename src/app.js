@@ -322,7 +322,7 @@ const views = {
     return `<h1>Value over average</h1>
       <div class="controls"><select id="vy" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], season, (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="vm" aria-label="Chart">${opts(["season", "rolling"], "season", (x) => (x === "season" ? "Season to date" : "Rolling 4 weeks"))}</select></div>
-      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Click a team to follow its line · ★ season champion</span></div>
+      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Hover a line to see who it is, click to follow it · ★ season champion</span></div>
         <svg id="voa-chart" class="elo-chart" role="img" aria-label="Value over average by week"></svg></div>
       <div class="card wide scroll"><table class="elo-t voa-t" data-sort><thead><tr><th>#</th><th>Team</th><th>VOA</th><th>Last 4</th><th>Record</th></tr></thead><tbody>
           ${list.map((t, i) => `<tr data-team="${esc(t.team)}" tabindex="0"${i === 0 ? ' class="on"' : ""}><td>${i + 1}</td><td>${esc(t.team)}${star(t.team)}</td>
@@ -341,7 +341,7 @@ const views = {
     return `<h1>Value over average</h1>
       <div class="controls"><select id="vy" aria-label="Season">${opts(["all", ...SEASONS.slice().reverse()], "all", (x) => (x === "all" ? "All-time" : x))}</select>
         <select id="vcm" aria-label="Chart">${opts(["career", "each"], "career", (x) => (x === "career" ? "Career to date" : "Each season"))}</select></div>
-      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Click a manager to follow their line · career line starts at a manager's ${ord(CAREER_CHART_FROM)} season</span></div>
+      <div class="card wide"><div class="elo-head"><h3 id="voa-title"></h3><span class="muted small">Hover a line to see who it is, click to follow it · career lines start at a manager's ${ord(CAREER_CHART_FROM)} season</span></div>
         <svg id="voa-chart" class="elo-chart" role="img" aria-label="Career value over average by season"></svg></div>
       <div class="card wide scroll"><h3>Career</h3><table class="stack vc-t elo-t"><thead><tr><th>#</th><th>Manager</th><th>Career VOA</th><th>Weeks</th><th>Seasons</th><th>Best season</th><th>Worst season</th><th>Latest</th></tr></thead><tbody>
         ${list.map((t, i) => `${t.rank == null && (i === 0 || list[i - 1].rank != null) ? `<tr><td colspan="8" class="muted">Fewer than ${MIN_PRESTIGE} seasons (not ranked)</td></tr>` : ""}<tr data-team="${esc(t.team)}" tabindex="0"><td>${t.rank ?? "–"}</td><td>${esc(t.team)}</td><td><b class="${cls(t.voa)}">${pct(t.voa)}</b></td><td>${t.weeks}</td><td>${t.seasons}</td>
@@ -368,7 +368,8 @@ const views = {
 };
 
 // ---------- VOA charts: one line per team, the selected one highlighted ----------
-// all: [{ team, pts: [{ x, v }] }], xs: every x value in order, tick: label for an x value
+// all: [{ team, pts: [{ x, v }] }], xs: every x value in order, tick: label for an x value.
+// Returns the chart's scales so hovering can find the line under the pointer.
 function drawLines(svg, xs, all, sel, tick = (x) => x) {
   const vals = all.flatMap((a) => a.pts.map((p) => p.v));
   const lo = Math.min(-0.1, ...vals) - 0.02, hi = Math.max(0.1, ...vals) + 0.02;
@@ -380,30 +381,66 @@ function drawLines(svg, xs, all, sel, tick = (x) => x) {
   for (let v = Math.ceil(lo * 10) / 10; v <= hi; v += 0.1) out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid${Math.abs(v) < 1e-9 ? " mid" : ""}"/><text x="${L - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${v > 0 ? "+" : ""}${Math.round(v * 100)}%</text>`;
   xs.forEach((k, i) => { if (W > 520 || xs.length < 12 || i % 2 === 0) out += `<text x="${x(k)}" y="${H - 8}" class="ax" text-anchor="middle">${tick(k)}</text>`; });
   const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.x).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
-  for (const a of all) if (a.team !== sel && a.pts.length) out += `<path d="${path(a.pts)}" class="ln"/>`;
+  for (const a of all) if (a.team !== sel && a.pts.length) out += `<path d="${path(a.pts)}" class="ln" data-team="${esc(a.team)}"/>`;
   const sp = all.find((a) => a.team === sel)?.pts ?? [];
-  if (sp.length) out += `<path d="${path(sp)}" class="ln sel"/><circle cx="${x(sp.at(-1).x)}" cy="${y(sp.at(-1).v)}" r="4" class="dot"/>`;
+  if (sp.length) out += `<path d="${path(sp)}" class="ln sel" data-team="${esc(sel)}"/><circle cx="${x(sp.at(-1).x)}" cy="${y(sp.at(-1).v)}" r="4" class="dot"/>`;
+  out += `<circle r="4" class="hdot" style="display:none"/>`;
   svg.innerHTML = out;
-  return sp.at(-1) ?? null;
+  return { last: sp.at(-1) ?? null, x, y, xs, all, W, H };
 }
 const pctS = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}%`;
-// Wire up a chart: redraw on resize, on the mode select, and when a table row is picked.
-function lineChart(rowSel, modeId, draw) {
+// Wire up a chart: redraw on resize, on the mode select, and when a table row or a line is picked.
+// Hovering (or touching) the chart names the nearest line; clicking it selects that team.
+function lineChart(rowSel, modeId, draw, tipTxt) {
   const svg = $("voa-chart");
   if (!svg) return;
   const rows = [...document.querySelectorAll(rowSel)];
-  let mode = $(modeId)?.value, sel = rows[0]?.dataset.team, ro;
+  let mode = $(modeId)?.value, sel = rows[0]?.dataset.team, ro, geo = null, hov = null;
+  const tip = document.createElement("div");
+  tip.className = "chart-tip"; tip.hidden = true;
+  svg.parentElement.style.position = "relative"; svg.parentElement.append(tip);
   const redraw = () => {
     if (!svg.isConnected) { ro?.disconnect(); return; }
-    draw(svg, mode, sel);
+    geo = draw(svg, mode, sel); hov = null;
     rows.forEach((r) => r.classList.toggle("on", r.dataset.team === sel));
   };
+  const pick = (t) => { sel = t; redraw(); };
+  // The line closest to the pointer at the nearest x position, if it's within 18px.
+  const nearest = (ev) => {
+    if (!geo) return null;
+    const b = svg.getBoundingClientRect(), px = ((ev.clientX - b.left) / b.width) * geo.W, py = ((ev.clientY - b.top) / b.height) * geo.H;
+    const xk = geo.xs.reduce((a, k) => (Math.abs(geo.x(k) - px) < Math.abs(geo.x(a) - px) ? k : a), geo.xs[0]);
+    let best = null;
+    for (const s of geo.all) {
+      const p = s.pts.find((q) => q.x === xk);
+      if (p) { const d = Math.abs(geo.y(p.v) - py); if (d < 18 && (!best || d < best.d)) best = { d, team: s.team, p }; }
+    }
+    return best && { ...best, cx: geo.x(xk), cy: geo.y(best.p.v), b };
+  };
+  const show = (ev) => {
+    const n = nearest(ev);
+    svg.querySelectorAll(".ln.hov").forEach((l) => l.classList.remove("hov"));
+    const dot = svg.querySelector(".hdot");
+    if (!n) { tip.hidden = true; if (dot) dot.style.display = "none"; hov = null; return; }
+    hov = n.team;
+    const ln = svg.querySelector(`.ln[data-team="${CSS.escape(n.team)}"]`);
+    if (ln) { ln.classList.add("hov"); if (!ln.classList.contains("sel")) svg.insertBefore(ln, svg.querySelector(".ln.sel") ?? svg.querySelector(".hdot")); } // bring it above the other lines
+    if (dot) { dot.setAttribute("cx", n.cx); dot.setAttribute("cy", n.cy); dot.style.display = ""; }
+    tip.textContent = `${n.team} · ${tipTxt(n.p, mode)}`;
+    tip.hidden = false;
+    const sb = svg.getBoundingClientRect(), pb = svg.parentElement.getBoundingClientRect();
+    tip.style.left = `${sb.left - pb.left + (n.cx / geo.W) * sb.width}px`;
+    tip.style.top = `${sb.top - pb.top + (n.cy / geo.H) * sb.height}px`;
+  };
+  svg.addEventListener("pointermove", show);
+  svg.addEventListener("pointerdown", show);
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; svg.querySelectorAll(".ln.hov").forEach((l) => l.classList.remove("hov")); const d = svg.querySelector(".hdot"); if (d) d.style.display = "none"; hov = null; });
+  svg.addEventListener("pointerup", (ev) => { const n = nearest(ev); if (n && n.team !== sel) pick(n.team); }); // pointerup, not click: bringing a hovered line to the front cancels the click
   ro = new ResizeObserver(redraw); ro.observe(svg);
   $(modeId)?.addEventListener("change", (e) => { mode = e.target.value; redraw(); });
   rows.forEach((r) => {
-    const pick = () => { sel = r.dataset.team; redraw(); };
-    r.addEventListener("click", pick);
-    r.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+    r.addEventListener("click", () => pick(r.dataset.team));
+    r.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(r.dataset.team); } });
   });
 }
 
@@ -416,9 +453,10 @@ function voaChart(season) {
       const win = mode === "season" ? t.weeks.slice(0, i + 1) : t.weeks.slice(Math.max(0, i - 3), i + 1);
       return { x: w.week, v: win.reduce((s, x) => s + x.voa, 0) / win.length };
     }) }));
-    const last = drawLines(svg, weeks, all, sel);
-    if (last) $("voa-title").textContent = `${sel} · ${pctS(last.v)} ${mode === "season" ? "season to date" : "last 4 weeks"}`;
-  });
+    const g = drawLines(svg, weeks, all, sel);
+    if (g.last) $("voa-title").textContent = `${sel} · ${pctS(g.last.v)} ${mode === "season" ? "season to date" : "last 4 weeks"}`;
+    return g;
+  }, (p, mode) => `${pctS(p.v)} ${mode === "season" ? "through" : "4 weeks to"} Wk ${p.x}`);
 }
 
 // Career chart: career VOA to date after each season (from a manager's 3rd season, before that one good or bad year swings it), or each season on its own.
@@ -430,9 +468,11 @@ function voaCareerChart(list) {
       const pts = t.bySeason.map((s, i) => { w += s.weeks; sum += s.voa * s.weeks; return { x: s.season, v: mode === "each" ? s.voa : sum / w, n: i + 1 }; });
       return { team: t.team, pts: mode === "each" ? pts : pts.filter((p) => p.n >= CAREER_CHART_FROM) };
     });
-    const last = drawLines(svg, SEASONS, all, sel, (y) => `’${String(y).slice(2)}`);
-    $("voa-title").textContent = last ? `${sel} · ${pctS(last.v)} ${mode === "each" ? `in ${last.x}` : `career through ${last.x}`}` : `${sel} · not enough seasons yet`;
-  });
+    const first = Math.min(...all.flatMap((t) => t.pts.map((p) => p.x))); // axis starts where the first line does
+    const g = drawLines(svg, SEASONS.filter((y) => y >= first), all, sel, (y) => `’${String(y).slice(2)}`);
+    $("voa-title").textContent = g.last ? `${sel} · ${pctS(g.last.v)} ${mode === "each" ? `in ${g.last.x}` : `career through ${g.last.x}`}` : `${sel} · not enough seasons yet`;
+    return g;
+  }, (p, mode) => `${pctS(p.v)} ${mode === "each" ? `in ${p.x}` : `career through ${p.x}`}`);
 }
 
 // ---------- Router (#home, #standings-2025, #team-ben, #h2h-jeremy--alex, #records-playoff, #recaps-2026-13) ----------
